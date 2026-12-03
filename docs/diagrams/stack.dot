@@ -1,0 +1,48 @@
+digraph "Локальный стек «квак»" {
+  // Рендер из корня репозитория:
+  // dot -Tsvg docs/diagrams/stack.dot -o docs/diagrams/stack.svg
+  graph [
+    rankdir=TB, bgcolor="#ffffff", pad=0.32, nodesep=0.50, ranksep=0.67,
+    label="Локальный стек «квак»", labelloc=t, labeljust=l,
+    fontname="Arial", fontsize=18, fontcolor="#173b34", outputorder=edgesfirst
+  ];
+  node [
+    shape=box, style="rounded,filled", margin="0.22,0.16", penwidth=1.2,
+    fontname="Arial", fontsize=14, color="#99aea7", fillcolor="#f6f9f7",
+    fontcolor="#1b352e"
+  ];
+  edge [
+    fontname="Arial", fontsize=11, fontcolor="#324c43", color="#688277",
+    penwidth=1.4, arrowsize=0.75
+  ];
+
+  browser [label=<
+    <B>Браузер</B><BR/><FONT POINT-SIZE="12">React · TypeScript · Inertia · Echo</FONT>
+  >];
+  app [color="#356d5c", fillcolor="#e8f4ee", label=<
+    <B>Приложение Laravel Go</B><BR/><FONT POINT-SIZE="12">Вход, профиль, чаты и проверка прав</FONT>
+  >];
+  database [shape=cylinder, style=filled, fillcolor="#f4f5f1", label=<
+    <B>PostgreSQL</B><BR/><FONT POINT-SIZE="12">История, сессии и задания очереди</FONT>
+  >];
+  worker [label=<
+    <B>Обработчик очереди</B><BR/><FONT POINT-SIZE="12">Процесс того же Go-приложения</FONT>
+  >];
+  reverb [label=<
+    <B>Laravel Reverb</B><BR/><FONT POINT-SIZE="12">Локальный WebSocket-сервер</FONT>
+  >];
+
+  { rank=same; app; reverb; }
+  { rank=same; database; worker; }
+
+  browser -> app [label="HTTP · страницы, сообщения,\nавторизация подписки"];
+  app -> database [label="SQL · чтение и запись"];
+  database -> worker [label="Задание после\nфиксации записи"];
+  worker -> reverb [label="Публикация события", constraint=false];
+  reverb -> browser [label="WebSocket · обновления", constraint=false,
+    penwidth=1.9, color="#29795e", fontcolor="#22684f"];
+
+  // Закрепляем правый столбец, сохраняя направление стрелок доставки.
+  browser -> reverb [style=invis];
+  reverb -> worker [style=invis];
+}
