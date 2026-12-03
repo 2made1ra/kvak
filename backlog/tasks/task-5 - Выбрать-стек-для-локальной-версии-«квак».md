@@ -4,15 +4,17 @@ title: Выбрать стек для локальной версии «квак
 status: В очереди
 assignee: []
 created_date: '2026-12-03T16:17:04Z'
-updated_date: '2026-12-03T16:17:39Z'
+updated_date: '2026-12-03T17:34:31Z'
 labels: []
 milestone: m-1
 dependencies:
   - TASK-2
+  - TASK-9
 references:
   - docs/tech-doc/candidate-brief.docx
   - docs/tech-doc/brief-analysis.md
   - https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+  - openspec/changes/define-first-version/proposal.md
 ordinal: 2500
 ---
 
@@ -28,3 +30,9 @@ ordinal: 2500
 - [ ] #2 Сравнение показывает, какие возможности каждого варианта подходят для доставки без перезагрузки, сохранения истории после перезапуска, интеграционных проверок на том же типе хранилища и браузерного сценария. Указано, что придётся сделать самостоятельно при ориентире в один рабочий день.
 - [ ] #3 После обсуждения в docs/stack.md записаны выбранный вариант, причина выбора, существенный компромисс и условие, при котором решение стоит пересмотреть. На эту запись может сослаться автор TASK-3.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+В TASK-9 владелец согласовал [пять сценариев и условия сдачи первой версии](../../openspec/changes/define-first-version/proposal.md). Использовать их при сравнении стеков. Для начала архитектуры в новой ветке исходной точкой служит `develop` после слияния `feature/brief-openspec`.
+<!-- SECTION:NOTES:END -->
