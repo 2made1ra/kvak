@@ -11,6 +11,8 @@ metadata:
 
 Implement tasks from an OpenSpec change.
 
+**Kvak project scope.** In this project, resolve a direct Apply request through [addition](../addition/SKILL.md) and reuse the assigned card when resuming. Research, architecture and mockup cards follow that skill to their own deliverable. For implementation, identify the card's plan items and approved writers after the architecture, mockups and feature scenarios have been accepted. Establish this scope before running any Apply lifecycle action. A writer who already has a brief uses that assignment.
+
 **Store selection:** If the user names a store (a store is a standalone OpenSpec repo registered on this machine) or the work lives in one, run `openspec store list --json` to discover registered store ids, then pass `--store <id>` on the commands that read or write specs and changes (`new change`, `status`, `instructions`, `lifecycle actions`, `list`, `show`, `validate`, `archive`, `doctor`, `context`, `schemas`, `view`). Once selected, treat `--store <id>` as sticky for the rest of the workflow. Every unscoped example of those commands below is shorthand: before running it, append the flag. For example, run `openspec status --change "<name>" --json --store "<id>"`, not the unscoped form shown below. Other commands do not take the flag. Hints printed by commands already carry the flag; keep it on follow-ups. Without a store, commands act on the nearest local `openspec/` root.
 
 **Project check:** These steps expect a project that already uses OpenSpec. Before the first step that writes anything (`new change`, `archive`, `sync specs`, or authoring an artifact file), confirm the project has a root: run `openspec list --json` (with `--store <id>` when a store is selected, since the store is then the root) and read `root`. A root object means the project is set up. `"root": null` means it is not - there is no `openspec/` directory here, and a write such as `openspec new change` would create one as a side effect. The command also exits non-zero, which is that answer rather than a broken CLI, so read the JSON instead of retrying or working around it.
@@ -106,16 +108,16 @@ In both branches, never create the root as a side effect: do not run `openspec i
    - Remaining tasks overview
    - Dynamic instruction from CLI
 
-6. **Implement tasks (loop until done or blocked)**
+6. **Implement the tasks in scope**
 
-   For each pending task:
+   For each pending task in the assignment:
    - Show which task is being worked on
-   - Make the code changes required
+   - Carry out the required changes through the assigned roles. In Kvak the coordinator delegates all code, including scaffolding, fixes and tests, to the agreed subagents. Each writer works in the assigned branch and worktree and returns the result for integration.
    - Keep changes minimal and focused
    - Before editing, confirm the checkbox at the returned `sourcePath` and `line` still matches the task description; if it does not, rerun the apply instructions and use the refreshed location
-   - Mark the task complete at its returned `sourcePath` and `line`: `- [ ]` → `- [x]`
+   - Mark the task complete at its returned `sourcePath` and `line`: `- [ ]` → `- [x]`. In Kvak the coordinator updates the shared checklist after integrating and verifying the result.
    - Rerun the apply instructions and confirm that task is now done and progress changed
-   - Continue to next task
+   - Continue to the next assigned task
 
    Ignore `lifecycle` and `lifecycleError` on these reruns. Lifecycle actions come only from the Step 3 read.
 
@@ -131,6 +133,7 @@ In both branches, never create the root as a side effect: do not run `openspec i
    Display:
    - Tasks completed this session
    - Overall progress: "N/M tasks complete"
+   - When the Kvak card is complete and other cards still have pending tasks, return the card's result to the coordinator and report the remaining change progress.
    - If all done (the latest apply response has `state: "all_done"` on tracked schemas, or implementation finished without pausing on schemas without task tracking): report completion and suggest review or verification as appropriate before archiving. Then, if `lifecycle.completed` from Step 3 is present, handle it once following `lifecycle.handling`. If `lifecycleError` is present, report it and finish.
    - If paused: explain why and wait for guidance. Do not handle `lifecycle.completed`.
 
@@ -187,12 +190,12 @@ What would you like to do?
 ```
 
 **Guardrails**
-- Keep going through tasks until done or blocked
+- Keep going through the assigned tasks until they are done or blocked
 - Always read context files before starting (from the apply instructions output)
 - If task is ambiguous, pause and ask before implementing
 - If implementation reveals issues, pause and suggest artifact updates
 - Keep code changes minimal and scoped to each task
-- Update task checkbox immediately after completing each task
+- Update each task checkbox when its result is complete, through the role responsible for the shared checklist
 - Pause on errors, blockers, or unclear requirements - don't guess
 - When a task needs work beyond what the spec describes, surface the added scope and pause - never silently narrow, defer, or simplify away specified behavior
 - Only mark a task `- [x]` when its specified behavior is fully implemented, not when it is partially done or deferred
@@ -211,5 +214,5 @@ What would you like to do?
 
 This skill supports the "actions on a change" model:
 
-- **Can be invoked anytime**: Before all artifacts are done (if tasks exist), after partial implementation, interleaved with other actions
+- **Resuming work**: Existing tasks can be inspected throughout planning. Resume implementation within the current assignment when its prerequisites are met.
 - **Allows artifact updates**: If implementation reveals design issues, suggest updating artifacts - not phase-locked, work fluidly
