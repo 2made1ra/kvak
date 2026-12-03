@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# Исключение действует только в клоне, где владелец ведёт инициализацию.
+if [ "$(git config --local --bool --get kvak.bootstrapMain || :)" = true ]; then
+  exit 0
+fi
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo 'Прямой push в main закрыт. Отправьте рабочую ветку и откройте PR.' >&2
+    exit 1
+  fi
+done
