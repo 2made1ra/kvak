@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Основная копия ведёт очередь, в дополнительных worktree доступен её просмотр.
+script_dir=$(cd "$(dirname "$0")" && pwd -P)
+caller=$(git rev-parse --show-toplevel)
+if [[ $(git rev-parse --path-format=absolute --git-common-dir) != $(git -C "$script_dir" rev-parse --path-format=absolute --git-common-dir) ]]; then
+  echo 'Запустите scripts/backlog из рабочей копии этого клона «квак».' >&2
+  exit 1
+fi
+IFS= read -r -d '' entry < <(git worktree list --porcelain -z)
+cd "${entry#worktree }"
+export BACKLOG_CWD="$PWD"
+cli=(npm exec --cache "${npm_config_cache:-.cache/backlog}" --yes --prefer-offline --package=backlog.md@1.57.4 -- backlog)
+
+branch=$(git branch --show-current)
+if [[ "$caller" == "$(pwd -P)" ]]; then
+  case "$branch" in
+    feature/*|release/*|hotfix/*) exec "${cli[@]}" "$@" ;;
+    main)
+      if [[ $(git config --local --bool --get kvak.bootstrapMain || :) == true ]]; then
+        exec "${cli[@]}" "$@"
+      fi ;;
+  esac
+fi
+
+# У некоторых команд интерактивный экран позволяет редактировать карточки.
+case "${1-}:${2-}" in
+  task:list|tasks:list|task:view|tasks:view|milestone:list|milestones:list) ;;
+  board:|board:--milestones|board:-m) [[ $# -le 2 ]] || exit 1 ;;
+  doctor:|-v:|--version:|-h:|--help:) [[ $# == 1 ]] || exit 1 ;;
+  *)
+    echo "Доску редактирует главный чат из основной копии ($PWD) на ветке фичи или раздела. Для просмотра: task list --plain." >&2
+    exit 1 ;;
+esac
+"${cli[@]}" "$@" </dev/null | cat

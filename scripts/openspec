@@ -1,0 +1,4 @@
+#!/bin/sh
+# Версия CLI должна совпадать с версией проектных навыков Codex.
+exec npm exec --cache "${npm_config_cache:-.cache/openspec}" --yes --prefer-offline \
+  --package=@fission-ai/openspec@2.3.0 -- openspec "$@"

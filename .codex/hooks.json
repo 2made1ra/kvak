@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/session-start.mjs\"",
+            "timeout": 6,
+            "statusMessage": "Читаю ветку и активные карточки"
+          }
+        ]
+      }
+    ]
+  }
+}
