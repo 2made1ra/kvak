@@ -1,0 +1,123 @@
+---
+- name: Проверить систему и подготовить Python для Ansible
+  ansible.builtin.raw: |
+    set -eu
+    . /etc/os-release
+    case "$ID" in
+      debian|ubuntu) ;;
+      *) printf '%s\n' "Для автоматической установки выберите Debian или Ubuntu." >&2; exit 1 ;;
+    esac
+    if ! /usr/bin/python3 -c 'import apt' 2>/dev/null; then
+      apt-get update
+      DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-apt
+      printf '%s\n' 'KVAK_PYTHON_INSTALLED'
+    fi
+    if ! /usr/bin/python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
+      printf '%s\n' "Нужен Python 3.9 или новее. Выберите более свежий выпуск системы." >&2
+      exit 1
+    fi
+  register: kvak_python_install
+  changed_when: "'KVAK_PYTHON_INSTALLED' in kvak_python_install.stdout"
+
+- name: Определить дистрибутив и его выпуск
+  ansible.builtin.setup:
+    gather_subset: ["!all", "!min", distribution]
+
+- name: Проверить наличие Docker
+  ansible.builtin.command: docker --version
+  register: kvak_docker
+  changed_when: false
+  failed_when: false
+
+- name: Проверить наличие Docker Buildx
+  ansible.builtin.command: docker buildx version
+  register: kvak_buildx
+  changed_when: false
+  failed_when: false
+  when: kvak_docker.rc == 0
+
+- name: Проверить возможности Docker Compose
+  ansible.builtin.command: docker compose up --help
+  register: kvak_compose
+  changed_when: false
+  failed_when: false
+  when: kvak_docker.rc == 0
+
+- name: Выбрать недостающие пакеты Docker
+  ansible.builtin.set_fact:
+    kvak_docker_packages: >-
+      {{ (['docker-ce', 'docker-ce-cli', 'containerd.io'] if kvak_docker.rc != 0 else [])
+      + (['docker-buildx-plugin'] if kvak_buildx.rc | default(1) != 0 else [])
+      + (['docker-compose-plugin'] if kvak_compose.rc | default(1) != 0
+      or '--wait-timeout' not in kvak_compose.stdout | default('') else []) }}
+
+- name: Установить недостающие пакеты Docker
+  when: kvak_docker_packages | length > 0
+  block:
+    - name: Обновить индексы APT и подготовить корневые сертификаты
+      ansible.builtin.apt:
+        name: ca-certificates
+        cache_valid_time: 3600
+
+    - name: Проверить доступность пакетов в настроенных репозиториях
+      ansible.builtin.command:
+        argv: "{{ ['apt-cache', 'policy'] + kvak_docker_packages }}"
+      environment:
+        LC_ALL: C
+      register: kvak_apt_policy
+      changed_when: false
+
+    - name: Подключить официальный пакетный репозиторий Docker
+      when: >-
+        kvak_apt_policy.stdout | regex_findall('(?m)^ +Candidate: (?!\(none\))\S+')
+        | length != kvak_docker_packages | length
+      block:
+        - name: Подготовить каталог ключей APT
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: Получить публичный ключ Docker
+          ansible.builtin.get_url:
+            url: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}/gpg"
+            dest: /etc/apt/keyrings/kvak-docker.asc
+            owner: root
+            group: root
+            mode: "0644"
+
+        - name: Подключить пакеты Docker для этого выпуска
+          ansible.builtin.copy:
+            content: |
+              Types: deb
+              URIs: https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}
+              Suites: {{ ansible_facts.distribution_release }}
+              Components: stable
+              Signed-By: /etc/apt/keyrings/kvak-docker.asc
+            dest: /etc/apt/sources.list.d/kvak-docker.sources
+            owner: root
+            group: root
+            mode: "0644"
+
+    - name: Установить Docker и плагины
+      ansible.builtin.apt:
+        name: "{{ kvak_docker_packages }}"
+        update_cache: true
+        install_recommends: false
+
+- name: Запустить Docker и включить автозапуск
+  ansible.builtin.systemd_service:
+    name: docker.service
+    state: started
+    enabled: true
+
+- name: Дождаться готовности локального демона Docker
+  ansible.builtin.command: docker info
+  environment: "{{ kvak_docker_environment }}"
+  register: kvak_docker_ready
+  changed_when: false
+  retries: 6
+  delay: 2
+  until: kvak_docker_ready.rc == 0

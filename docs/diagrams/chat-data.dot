@@ -1,0 +1,89 @@
+digraph "Таблицы PostgreSQL" {
+  // Из корня репозитория: neato -n2 -Tsvg docs/diagrams/chat-data.dot -o docs/diagrams/chat-data.svg
+  graph [bgcolor=white, pad=0.16, splines=polyline, outputorder=edgesfirst];
+  node [shape=plain, fontname="Arial", fontsize=12, fontcolor="#111111"];
+  edge [dir=both, arrowtail=teetee, arrowhead=crowodot, arrowsize=0.85, color="#111111", penwidth=0.85];
+
+  // В каждой таблице метки PK и UQ одной группы относятся к одному ключу.
+  // В chats индекс отличает две группы UQ, в group_members FK₁ составной.
+  users [pos="128,335!", label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1" COLOR="#111111" BGCOLOR="white">
+      <TR><TD COLSPAN="3" HEIGHT="24"><FONT POINT-SIZE="14"><B>users</B></FONT></TD></TR>
+      <HR/>
+      <TR><TD WIDTH="67" HEIGHT="18" ALIGN="LEFT">&#160;PK</TD><TD WIDTH="106" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;id</TD><TD WIDTH="73" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;UQ</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;handle</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;password_hash</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;display_name</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;about</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;visibility</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+    </TABLE>>];
+
+  sessions [pos="128,118!", label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1" COLOR="#111111" BGCOLOR="white">
+      <TR><TD COLSPAN="3" HEIGHT="24"><FONT POINT-SIZE="14"><B>sessions</B></FONT></TD></TR>
+      <HR/>
+      <TR><TD WIDTH="67" HEIGHT="18" ALIGN="LEFT">&#160;PK</TD><TD WIDTH="106" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;session_id</TD><TD WIDTH="73" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;user_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;UQ</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;channel_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;uuid</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;expires_at</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;timestamptz</TD></TR>
+    </TABLE>>];
+
+  chats [pos="743,335!", label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1" COLOR="#111111" BGCOLOR="white">
+      <TR><TD COLSPAN="3" HEIGHT="24"><FONT POINT-SIZE="14"><B>chats</B></FONT></TD></TR>
+      <HR/>
+      <TR><TD WIDTH="67" HEIGHT="18" ALIGN="LEFT">&#160;PK UQ₁</TD><TD WIDTH="106" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;id</TD><TD WIDTH="73" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;UQ₁</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;kind</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK UQ₂</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;user_low</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK UQ₂</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;user_high</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;owner_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;last_seq</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;last_activity_at</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;timestamptz</TD></TR>
+    </TABLE>>];
+
+  group_members [pos="435.5,440!", label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1" COLOR="#111111" BGCOLOR="white">
+      <TR><TD COLSPAN="3" HEIGHT="24"><FONT POINT-SIZE="14"><B>group_members</B></FONT></TD></TR>
+      <HR/>
+      <TR><TD WIDTH="67" HEIGHT="18" ALIGN="LEFT">&#160;PK FK₁</TD><TD WIDTH="106" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;group_id</TD><TD WIDTH="73" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK₁</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;kind</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;PK FK</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;user_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+    </TABLE>>];
+
+  messages [pos="435.5,223!", label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1" COLOR="#111111" BGCOLOR="white">
+      <TR><TD COLSPAN="3" HEIGHT="24"><FONT POINT-SIZE="14"><B>messages</B></FONT></TD></TR>
+      <HR/>
+      <TR><TD WIDTH="67" HEIGHT="18" ALIGN="LEFT">&#160;PK FK UQ</TD><TD WIDTH="106" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;chat_id</TD><TD WIDTH="73" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;PK</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;seq</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK UQ</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;author_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;UQ</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;operation_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;uuid</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;body</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;created_at</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;timestamptz</TD></TR>
+    </TABLE>>];
+
+  notification_jobs [pos="435.5,68!", label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1" COLOR="#111111" BGCOLOR="white">
+      <TR><TD COLSPAN="3" HEIGHT="24"><FONT POINT-SIZE="14"><B>notification_jobs</B></FONT></TD></TR>
+      <HR/>
+      <TR><TD WIDTH="67" HEIGHT="18" ALIGN="LEFT">&#160;PK</TD><TD WIDTH="106" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;id</TD><TD WIDTH="73" BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;chat_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;kind</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;text</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;FK</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;affected_user_id</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;bigint</TD></TR>
+      <TR><TD HEIGHT="18" ALIGN="LEFT">&#160;</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;retry_state</TD><TD BORDER="1" SIDES="L" ALIGN="LEFT">&#160;jsonb</TD></TR>
+    </TABLE>>];
+
+  roles [pos="435.5,337!", label=<
+    <FONT POINT-SIZE="11">user_low, user_high (direct) · owner_id (group)<BR/>Кратность для каждого FK</FONT>
+  >];
+
+  // Линии направлены от целевого ключа к таблице со ссылкой.
+  users -> sessions [pos="s,128,267.25 e,128,167.5 128,258.75 128,258.75 128,183.65 128,183.65"];
+  users -> group_members [pos="s,252,376 e,311.5,410 260.5,376 260.5,376 273,376 273,376 276.866,376 280,379.134 280,383 280,374 280,403 280,403 280,406.866 283.134,410 287,410 287,410 295.35,410 295.35,410"];
+  chats -> group_members [pos="s,619,376 e,559.5,437 610.5,376 610.5,376 598,376 598,376 594.134,376 591,379.134 591,383 591,401 591,430 591,430 591,433.866 587.866,437 584,437 584,437 575.65,437 575.65,437"];
+  users -> chats [arrowtail=teeodot, pos="s,252,314 e,619,314 263.9,314 263.9,314 602.85,314 602.85,314"];
+  users -> messages [pos="s,252,295 e,311.5,220 260.5,295 260.5,295 284,295 284,295 287.866,295 291,291.866 291,288 291,276 291,222.6 291,222.6 291,221.164 292.164,220 293.6,220 293.6,220 295.35,220 295.35,220"];
+  chats -> messages [pos="s,619,295 e,559.5,256.5 610.5,295 610.5,295 587,295 587,295 583.134,295 580,291.866 580,288 580,312.5 580,259.1 580,259.1 580,257.664 578.836,256.5 577.4,256.5 577.4,256.5 575.65,256.5 575.65,256.5"];
+  users -> notification_jobs [arrowtail=teeodot, pos="s,252,274 e,311.5,38 263.9,274 263.9,274 268.225,274 268.225,274 269.205,274 270,273.205 270,272.225 270,227.225 270,45 270,45 270,41.134 273.134,38 277,38 277,38 295.35,38 295.35,38"];
+  chats -> notification_jobs [pos="s,619,270 e,559.5,74 610.5,270 610.5,270 605.75,270 605.75,270 603.127,270 601,267.873 601,265.25 601,256.25 601,81 601,81 601,77.134 597.866,74 594,74 594,74 575.65,74 575.65,74"];
+}

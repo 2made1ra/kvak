@@ -1,0 +1,72 @@
+digraph "Потоки данных чата" {
+  // Рендер из корня репозитория:
+  // dot -Kneato -n2 -Tsvg docs/diagrams/chat-flow.dot -o docs/diagrams/chat-flow.svg
+  // 900 × 525 pt соответствуют 1200 × 700 CSS-пикселям.
+  graph [
+    dpi=54,
+    bgcolor="#ffffff", pad=0, splines=true, outputorder=edgesfirst,
+    fontname="Arial", fontcolor="#173b34"
+  ];
+  node [
+    shape=box, fixedsize=true, margin=0.10, style="rounded,filled", fontname="Arial",
+    fontsize=20, color="#99aea7", fillcolor="#f6f9f7", fontcolor="#1b352e",
+    penwidth=1.3
+  ];
+  edge [
+    fontname="Arial", fontsize=16, color="#688277", fontcolor="#324c43",
+    penwidth=1.6, arrowsize=0.85
+  ];
+
+  // Узлы по углам задают холст. Координаты подписей отделены от стрелок.
+  canvas_bl [shape=point, style=invis, label="", width=0, height=0, pos="0,0"];
+  canvas_tr [shape=point, style=invis, label="", width=0, height=0, pos="1199.28,699.28"];
+  title [shape=plain, style="", fixedsize=false, pos="246,636", fontsize=30,
+    label=<<B>Потоки данных чата</B>>];
+
+  browser [style=filled, width=2.89, height=1.11, pos="200,509", label=<<B>Браузер</B>>];
+  server [width=3.06, height=1.39, pos="600,509", color="#356d5c", fillcolor="#e8f4ee", label=<<B>Laravel Go</B><BR/><FONT POINT-SIZE="14">Проверяет текущую сессию,<BR/>членство и видимость полей</FONT>>];
+  database [shape=cylinder, style=filled, width=2.89, height=1.53, pos="1000,509",
+    fillcolor="#f4f5f1", label=<<B>PostgreSQL</B>>];
+  worker [width=3.25, height=1.17, pos="1000,132", label=<<B>Обработчик очереди</B>>];
+  reverb [width=2.89, height=1.17, pos="200,132", label=<<B>Reverb</B>>];
+
+  browser -> server [
+    label=<<B>HTTP</B> · текст и ключ<BR/>Cookie и запросы>,
+    lp="397,558", pos="e,490,528 304,528 361,528 428,528 480,528"
+  ];
+  server -> browser [
+    label=<<B>HTTP</B> · текст, чаты, профиль<BR/>Подтверждение и допуск к подписке>,
+    lp="397,438", pos="e,304,490 490,490 433,490 367,490 314,490"
+  ];
+  server -> database [
+    label="Сообщение или новый состав,\nзадание в той же транзакции",
+    lp="803,592", pos="e,896,528 710,528 767,528 834,528 886,528"
+  ];
+  database -> server [
+    label="Сессии, права,\nсохранённые данные",
+    lp="803,461", pos="e,710,490 896,490 839,490 772,490 720,490"
+  ];
+
+  database -> worker [
+    label="Задание после фиксации,\nдействующие адресаты",
+    lp="838,319", pos="e,958,174 958,457 958,374 958,264 958,184"
+  ];
+  worker -> database [
+    label="Статус\nзадания",
+    lp="1109,319", pos="e,1042,457 1042,174 1042,252 1042,355 1042,447"
+  ];
+  worker -> reverb [
+    label="Адрес канала сессии и сигнал",
+    lp="596,153", pos="e,304,132 883,132 700,132 490,132 314,132"
+  ];
+
+  browser -> reverb [
+    label="Подписка",
+    lp="101,319", pos="e,158,174 158,469 158,385 158,265 158,184"
+  ];
+  reverb -> browser [
+    label=<<B>WebSocket</B> · закрытый канал сессии<BR/>Только сигнал «есть изменения»>,
+    lp="405,319", pos="e,242,469 242,174 242,260 242,362 242,459",
+    penwidth=2, color="#29795e", fontcolor="#22684f"
+  ];
+}

@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+project="kvak-test-$(basename "$scratch" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]')"
+
+compose() {
+    docker compose --project-name "$project" --profile test "$@"
+}
+cleanup() {
+    status=$?
+    trap - EXIT INT TERM
+    if ! compose down --volumes >/dev/null && [ "$status" -eq 0 ]; then
+        status=1
+    fi
+    rmdir "$scratch"
+    exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+compose up --detach --wait postgres-test
+address=$(compose port postgres-test 5432)
+KVAK_TEST_DATABASE_URL="postgres://kvak_test:kvak-test@$address/kvak_test?sslmode=disable" \
+    go test -count=1 -v ./tests/feature/...

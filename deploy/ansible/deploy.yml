@@ -1,0 +1,120 @@
+---
+- name: Развернуть «квак» по HTTP
+  hosts: all
+  gather_facts: false
+  become: "{{ kvak_login_uid.stdout | default('') | trim != '0' }}"
+  vars:
+    kvak_root: /opt/kvak
+    kvak_compose_project: kvak-vps
+    kvak_repo: "{{ playbook_dir }}/../.."
+    kvak_port: "{{ kvak_http_port | default(80) | string }}"
+    kvak_docker_environment:
+      DOCKER_CONTEXT: default
+      DOCKER_HOST: unix:///var/run/docker.sock
+  tasks:
+    - name: Определить адрес назначения из конфигурации SSH
+      ansible.builtin.command:
+        argv: [ssh, -T, -G, --, "{{ hostvars[inventory_hostname].ansible_host | default(inventory_hostname) }}"]
+      delegate_to: localhost
+      become: false
+      register: kvak_ssh_config
+      changed_when: false
+      when: kvak_public_host is not defined
+
+    - name: Выбрать публичный адрес
+      ansible.builtin.set_fact:
+        kvak_host: >-
+          {{ kvak_public_host | default(kvak_ssh_config.stdout_lines | default([])
+          | select('match', '^hostname ') | map('regex_replace', '^hostname ', '') | first | default('')) }}
+
+    - name: Проверить параметры стенда
+      ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - kvak_host is match('^[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9.])?$')
+          - kvak_port is match('^[0-9]+$')
+          - kvak_port | int >= 1
+          - kvak_port | int <= 65535
+        fail_msg: Укажите kvak_public_host (имя хоста или IPv4) и kvak_http_port (порт от 1 до 65535).
+
+    - name: Собрать и развернуть рабочую копию
+      block:
+        - name: Создать временный каталог на управляющей машине
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: kvak-context-
+          delegate_to: localhost
+          become: false
+          register: kvak_local_context
+          changed_when: false
+
+        - name: Упаковать исходники рабочей копии
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_playbook_python }}"
+              - "{{ playbook_dir }}/build-context.py"
+              - "{{ kvak_repo }}"
+              - "{{ kvak_local_context.path }}/context.tar"
+          delegate_to: localhost
+          become: false
+          register: kvak_context
+          changed_when: false
+
+        - name: Проверить, нужен ли sudo для текущего SSH-пользователя
+          ansible.builtin.raw: id -u
+          become: false
+          register: kvak_login_uid
+          changed_when: false
+
+        - name: Подготовить Docker Compose на VPS
+          ansible.builtin.import_tasks: prepare-server.yml
+
+        - name: Создать закрытые каталоги приложения
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+          loop:
+            - "{{ kvak_root }}"
+            - "{{ kvak_root }}/incoming"
+
+        - name: Проверить наличие этой версии исходников на VPS
+          ansible.builtin.stat:
+            path: "{{ kvak_root }}/releases/{{ kvak_context.stdout }}"
+          register: kvak_remote_release
+
+        - name: Загрузить архив исходников
+          ansible.builtin.copy:
+            src: "{{ kvak_local_context.path }}/context.tar"
+            dest: "{{ kvak_root }}/incoming/{{ kvak_context.stdout }}.tar"
+            owner: root
+            group: root
+            mode: "0600"
+          when: not kvak_remote_release.stat.isdir | default(false)
+
+        - name: Собрать образ, применить миграции и проверить HTTP
+          ansible.builtin.script:
+            cmd: >-
+              {{ (playbook_dir ~ '/rollout.py') | quote }}
+              {{ kvak_root | quote }} {{ kvak_compose_project | quote }}
+              {{ (kvak_root ~ '/incoming/' ~ kvak_context.stdout ~ '.tar') | quote }}
+              {{ kvak_context.stdout | quote }} {{ kvak_host | quote }} {{ kvak_port | quote }}
+            executable: /usr/bin/python3
+          environment: "{{ kvak_docker_environment }}"
+          register: kvak_rollout
+          changed_when: "'KVAK_DEPLOY_CHANGED' in kvak_rollout.stdout"
+
+        - name: Показать адрес стенда
+          ansible.builtin.debug:
+            msg: "Стенд доступен по адресу http://{{ kvak_host }}{{ ':' ~ kvak_port if kvak_port | int != 80 else '' }}/"
+      always:
+        - name: Удалить временный локальный архив
+          ansible.builtin.file:
+            path: "{{ kvak_local_context.path }}"
+            state: absent
+          delegate_to: localhost
+          become: false
+          changed_when: false
+          when: kvak_local_context.path is defined

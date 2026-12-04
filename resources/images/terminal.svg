@@ -1,0 +1,62 @@
+<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="top" x2=".9" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f5f7ff"/><stop offset=".48" stop-color="#d4d9ec"/><stop offset="1" stop-color="#b7c4df"/></linearGradient>
+    <linearGradient id="front" x2=".6" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#edf0fc"/><stop offset=".65" stop-color="#b6c1dc"/><stop offset="1" stop-color="#9ca9c8"/></linearGradient>
+    <linearGradient id="side" x2="1" y2=".85" gradientUnits="objectBoundingBox"><stop stop-color="#8393b8"/><stop offset=".55" stop-color="#a6b4d1"/><stop offset="1" stop-color="#717fa1"/></linearGradient>
+    <linearGradient id="glass" x2=".87" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#6877b1"/><stop offset=".45" stop-color="#3e507e"/><stop offset="1" stop-color="#25324e"/></linearGradient>
+    <linearGradient id="bubble" x2=".3" y2="1"><stop stop-color="#f2f9ff"/><stop offset="1" stop-color="#b4c6e8"/></linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 3.5h4" stroke="#ccdcff" opacity=".16" stroke-width=".8"/></pattern>
+    <g id="keycap"><path d="M0 0h6v4.3H0z" fill="#74829e"/><path d="M.6 0h5.3v3H.6z" fill="#d7dfef"/><path d="M1 .5h4.3" stroke="#eff2fb" stroke-width=".6"/></g>
+    <g id="keys"><use href="#keycap"/><use href="#keycap" x="8"/><use href="#keycap" x="16"/><use href="#keycap" x="24"/><use href="#keycap" x="32"/><use href="#keycap" x="40"/><use href="#keycap" x="48"/><use href="#keycap" x="56"/><use href="#keycap" x="64"/><use href="#keycap" x="72"/></g>
+  </defs>
+  <g opacity=".65" stroke="#7282ac" stroke-width=".9" fill="none">
+    <path d="M4 78h27l16-16h25M0 86h34l16-16h12M248 40h25l11-11h29M249 130h28l19 19h24"/>
+    <circle cx="72" cy="62" r="2.5"/><circle cx="62" cy="70" r="2.5"/><circle cx="313" cy="29" r="2.5"/>
+    <path d="M28 29h10m-5-5v10m257 66h10m-5-5v10"/>
+  </g>
+  <path d="m35 165 65-31 95-24 68 40-74 29-33 14Z" fill="#53648b" opacity=".21"/>
+  <path d="M197 129c69-17 97-3 84 14-9 12-27 0-41 14" fill="none" stroke="#566480" stroke-width="2"/>
+  <g stroke="#56627c" stroke-linejoin="round">
+    <!-- Low swivel stand and flared pedestal. -->
+    <path d="m90 142 33-17 67 8 9 9-33 17-76-9Z" fill="url(#front)"/>
+    <path d="m91 142 33-16 75 10-32 16Z" fill="url(#top)"/>
+    <path d="m111 124 1 11q13 12 39 6l16-9-1-10Z" fill="url(#side)"/>
+    <!-- Tapered CRT enclosure. The face and the glass follow the same skew. -->
+    <path d="m75 36 33-20 61-9 54 12 8 13-7 66-35 31-24 8Z" fill="url(#top)"/>
+    <path d="m178 46 44-27 9 13-7 66-35 31-13 4Z" fill="url(#side)"/>
+    <path d="m179 47 1 75m9-72 35-22" fill="none" stroke="#e2e7f4" stroke-width="1.5"/>
+    <g fill="none" stroke="#687794" stroke-width="2.2">
+      <path d="m190 57 28-17m-28 21 28-17m-28 21 28-17m-28 21 28-17m-28 21 28-17"/>
+    </g>
+    <g transform="matrix(1 .115 -.025 1 67 30)">
+      <rect x="0" y="0" width="115" height="99" rx="7" fill="url(#front)" stroke-width="1.4"/>
+      <path d="M3 86V9q0-6 6-6h98" stroke="#fafaff" fill="none" stroke-width="1.8"/>
+      <rect x="9" y="9" width="97" height="74" rx="8" fill="#7b86a4" stroke="#dce4f3" stroke-width="1.8"/>
+      <rect x="12" y="12" width="91" height="68" rx="7" fill="#2b354e" stroke="#606e89" stroke-width="2"/>
+      <path d="M17 17q38-2 80 0 3 1 3 6v47q0 5-4 5-41 2-78 0-4 0-4-6V24q0-5 3-7Z" fill="url(#glass)" stroke="#26354b"/>
+      <rect x="15" y="17" width="84" height="58" rx="6" fill="url(#scan)" stroke="none"/>
+      <path d="M19 21q23-2 49-1L19 46Z" fill="#e6f4ff" opacity=".12" stroke="none"/>
+      <path d="M55 38h25v17h-5v7l-8-7H55z" fill="#96a5d4" stroke="#293853" stroke-width="1.4"/>
+      <path d="M34 29h35v24H49l-10 8v-8h-5Z" fill="url(#bubble)" stroke="#293853" stroke-width="1.5"/>
+      <path d="M37 31h29" stroke="white"/>
+      <path d="M41 40h4m4 0h4m4 0h4" stroke="#415276" stroke-width="3"/>
+      <path d="M12 90h20" stroke="#6f7f9e" stroke-width="2"/>
+      <path d="M12 92h20" stroke="#dce5f7"/>
+      <rect x="87" y="88" width="8" height="3" rx=".6" fill="#8296b7" stroke="none"/>
+      <circle cx="101" cy="89.5" r="3" fill="#aab8d2" stroke="#76849e"/>
+    </g>
+    <path d="m101 24 62-10 37 8" stroke="#f3f5ff" fill="none"/>
+  </g>
+  <!-- Beveled keyboard, stepped keys, and a corded two-button mouse. -->
+  <path d="m24 162 27-19 114 14 2 5-29 23-114-16Z" fill="#8797b9" stroke="#52617f" stroke-linejoin="round"/>
+  <path d="m24 162 27-19 114 14-29 22Z" fill="url(#front)" stroke="#6a7895" stroke-linejoin="round"/>
+  <g transform="matrix(1 .123 -.85 .68 54 146)">
+    <use href="#keys"/><use href="#keys" y="6"/><use href="#keys" x="1" y="12"/>
+    <use href="#keycap" y="18"/><use href="#keycap" x="8" y="18"/>
+    <path d="M17 18h41v4H17z" fill="#8b99b4"/><path d="M18 18h39v2.8H18z" fill="#dce4f3"/>
+    <use href="#keycap" x="61" y="18"/><use href="#keycap" x="70" y="18"/>
+    <use href="#keycap" x="85"/><use href="#keycap" x="93"/><use href="#keycap" x="85" y="6"/><use href="#keycap" x="93" y="6"/><use href="#keycap" x="85" y="12"/><use href="#keycap" x="93" y="12"/>
+  </g>
+  <path d="M225 151q10-4 20 2l6 6q2 4-2 7l-9 5q-6 3-15 0l-9-4q-4-2-1-6Z" fill="url(#front)" stroke="#566783"/>
+  <path d="m225 151 8 5 10 2m-10-2-8 6m-10 3q17 10 29 2" fill="none" stroke="#8492ad"/>
+</svg>
