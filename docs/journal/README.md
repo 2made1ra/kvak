@@ -8,6 +8,7 @@
 
 <!-- journal-index -->
 
+- 2026-12-04 · [Поручения авторам кода и тестов по контракту чатов](2026-12-04-writer-profiles.md)
 - 2026-12-04 · [Планирование реализации для 5–6 рабочих чатов](2026-12-04-parallel-implementation.md)
 - 2026-12-04 · [Laravel Go, PostgreSQL и Reverb для локальной версии](2026-12-04-local-chat-stack.md)
 - 2026-12-04 · [Обратимые миграции и 30 дней резервных копий PostgreSQL](2026-12-04-database-recovery-policy.md)
