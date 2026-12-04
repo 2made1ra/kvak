@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#21242e">
+<title>Регистрация — квак</title>
+<style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  /* containers */
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  /* stacked information: each piece is its own line — never sibling inline spans */
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  /* media keeps its intrinsic ratio by default; never a distorted or cropped
+     cover by accident. height:auto lets the ratio win over an <img height="…">
+     attribute. Cropping to a uniform box is an explicit opt-in: set --od-ratio
+     AND add .od-media-cover together (per the core rule, only where a crop is
+     deliberate — tile thumbs, decorative fills — never on full-frame content). */
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  /* data text only — authored copy is rewritten to its budget instead */
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }   /* block-level reservation for a shared baseline */
+  .od-nowrap  { white-space: nowrap; }           /* 数字+单位 · 价格+起 · 日期+星期 */
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; } /* CJK labels break at spaces / <wbr> first */
+
+  /* screen skeleton (optional): bars take their own space, the middle scrolls — no padding guessed for chrome */
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  /* horizontal rail: the next item peeks at the edge; trailing room survives overflow */
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+:root {
+  color-scheme: light;
+  --carbon: #21242e;
+  --ink: #202738;
+  --ink-soft: #424e69;
+  --gold: #e48600;
+  --amber: #ecab37;
+  --orange: #f68d1f;
+  --sky: #9fbee7;
+  --chassis: #7a8aba;
+  --plate: #8ba1d4;
+  --indigo: #3d4f97;
+  --seam: #5a658b;
+  --ice: #c0d5e6;
+  --platinum: #dedede;
+  --teal: #206479;
+  --error: #a72026;
+  --bright: #e8f1ff;
+  --edge: #353e59;
+  --unit: 8px;
+  --small: 12px;
+  --body: 14px;
+  --label: 11px;
+  --press-time: 160ms;
+  --metal: repeating-linear-gradient(0deg, transparent 0 2px, #f3f6ff27 2px 3px, #31498018 3px 4px),
+    linear-gradient(105deg, #a8b9d8, #8295bf 44%, #acbdde 77%, #8294b7);
+  --grille: radial-gradient(ellipse at 50% 35%, #0d1522 0 1px, #465065a3 1.1px 1.6px, transparent 1.8px) 0 0 / 5px 5px,
+    linear-gradient(172deg, #394354, #202631 60%, #252d3d);
+  --raised: inset 1px 1px #f0f6ff, inset -1px -1px #586482;
+  --recessed: inset 1px 2px 0 #79849a, inset -1px -1px 0 white;
+  --caps: 700 var(--label)/1.2 Arial, Helvetica, sans-serif;
+  --display: "Arial Black", Arial, Helvetica, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
+  padding: clamp(16px, 5vh, 56px) 16px;
+  background-color: #222b3d;
+  background-image: radial-gradient(circle, #8e9ebb26 .75px, transparent 1px),
+    repeating-linear-gradient(0deg, transparent 0 3px, #0f192512 3px 4px),
+    radial-gradient(ellipse at 50% 35%, #495872, #2b354a 60%, #1b2333);
+  background-size: 4px 4px, auto, auto;
+  color: var(--ink); font: var(--body)/1.45 Arial, Helvetica, sans-serif;
+}
+button, input { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button, a[href] { cursor: pointer; }
+a { color: var(--indigo); }
+p, h1, h2, ul { margin: 0; }
+:focus-visible { outline: 3px solid #154dc2; outline-offset: 3px; }
+button:disabled { cursor: wait; opacity: .7; }
+.chassis {
+  width: min(828px, 100%); min-width: 0; padding: 0 8px;
+  background: var(--metal); border: 1px solid #111c32; border-radius: 8px 8px 12px 12px;
+  box-shadow: inset 0 2px #edf3ff, inset 3px 0 #bacce9, inset -3px 0 #536482,
+    inset 0 -4px #4c5a78, 3px 5px 0 #161e2e;
+}
+.edge-rail { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 20px; padding: 0 2px; }
+.edge-rail::before, .edge-rail::after, .cap-screw {
+  content: ""; display: block; width: 9px; height: 9px; border: 1px solid #58627c; border-radius: 50%;
+  background: linear-gradient(132deg, transparent 37%, #556179 39% 47%, #dce8ff 49% 55%, transparent 57%),
+    linear-gradient(150deg, #e1ebfa, #91a2c4 65%, #637794);
+  box-shadow: 0 1px 0 #d3def1;
+}
+.edge-rail span { display: block; flex: 1; border-top: 1px solid #9baed0; border-bottom: 1px solid #c9d7ec; }
+.mast { display: flex; align-items: stretch; justify-content: space-between; gap: 16px; padding: 0 24px 0 16px;
+  background: var(--grille); border: 1px solid var(--edge); box-shadow: inset 0 1px #758399, inset 0 -2px #111b2b; }
+.brand { --od-gap: 12px; padding-block: 12px; color: white; }
+.brand-logo { display: block; width: 48px; flex: 0 0 48px; overflow: hidden; border-radius: 8px; box-shadow: 0 1px 0 #99a3b3; }
+.brand-name { font: italic 900 38px/.96 var(--display); letter-spacing: -2px; text-shadow: 2px 3px #121721; }
+.auth-nav { display: flex; align-items: stretch; gap: 16px; }
+.auth-nav a { display: flex; align-items: center; gap: 7px; color: #f2a332; text-shadow: 0 1px #000; text-decoration: none;
+  font: 700 13px/1 Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; position: relative; }
+.auth-nav a[aria-current] { color: #ffc266; }
+.auth-nav a[aria-current]::before { content: ""; border-block: 4px solid transparent; border-left: 5px solid var(--orange); }
+.auth-nav a[aria-current]::after { content: ""; position: absolute; bottom: 2px; height: 3px; left: 0; right: 0; background: var(--orange); }
+.auth-nav a:focus-visible { outline-color: var(--amber); outline-offset: 0; }
+.nav-seam { align-self: center; display: block; height: 18px; border-left: 1px solid #101827; border-right: 1px solid #5d6677; }
+.subnav { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; min-height: 30px;
+  background: linear-gradient(#c0d5ec, var(--sky)); box-shadow: var(--raised); border: 1px solid var(--seam); border-top: 0; }
+.location { display: flex; align-items: center; gap: 10px; color: #26364f; font-size: var(--small); }
+.location strong { color: var(--ink); }
+.location::before { content: ""; width: 13px; height: 8px;
+  background: repeating-linear-gradient(90deg, var(--indigo) 0 3px, transparent 3px 5px); transform: skewX(-25deg); }
+.loc-arrow { width: 5px; height: 5px; border: solid var(--seam); border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.fins { display: block; width: 40px; height: 8px; background: repeating-linear-gradient(90deg, #667895 0 2px, #d7e5f8 2px 3px, transparent 3px 6px); transform: skewX(-28deg); }
+main { padding: 12px 4px; }
+.hero { isolation: isolate; position: relative; display: grid; align-items: center; min-height: 168px; padding: 24px 32px; overflow: hidden;
+  color: white; background: radial-gradient(ellipse at 76% 45%, #4d99a4, transparent 52%), linear-gradient(105deg,#103745,#235768 65%,#1a4659);
+  border: 2px solid #394861; box-shadow: inset 0 1px #9cc7d2, 0 1px #d3e2f4;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -2;
+  background-image: linear-gradient(#b9dce80b 1px, transparent 1px), linear-gradient(90deg,#b9dce80c 1px,transparent 1px),
+    repeating-linear-gradient(0deg,#162a340a 0 2px,#b4d6e415 2px 3px); background-size: 16px 16px,16px 16px,auto; }
+.circuit { position: absolute; z-index: -1; inset-block: 0; right: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-copy { max-width: 68%; }
+h1 { font: italic 900 clamp(34px, 4.5vw, 46px)/1.12 var(--display); letter-spacing: -1.65px;
+  -webkit-text-stroke: 3px #1b3542; paint-order: stroke fill; text-shadow: 2px 3px #132a35, 3px 4px #132a35; }
+.hero p { max-width: 370px; margin-top: 10px; font-size: 15px; color: #f1fafb; text-shadow: 0 1px #183f4d; }
+.body-grid { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+.panel { border: 1px solid var(--edge); box-shadow: 1px 2px #63718d, -1px -1px #d0def2; min-width: 0; }
+.plate-heading { display: flex; align-items: center; justify-content: space-between; min-height: 32px; gap: 12px; padding: 5px 12px; background: var(--metal); box-shadow: var(--raised); border-bottom: 1px solid var(--seam); }
+h2, .utility-title { font: var(--caps); letter-spacing: .9px; text-transform: uppercase; }
+.plate-heading h2 { display: flex; gap: 9px; align-items: center; }
+.plate-heading h2::before { content: ""; display: block; width: 13px; height: 9px; background: repeating-linear-gradient(0deg, var(--ink) 0 1.5px, transparent 1.5px 3.5px); }
+.plate-heading .fins { width: 22px; height: 6px; }
+.form-body { background: linear-gradient(112deg,#f3f4f6,#e2e4e9); padding: 20px 24px; box-shadow: var(--raised); }
+.form-fields { --od-gap: 16px; }
+.field { --od-gap: 5px; }
+.field label { font-weight: bold; font-size: 14px; }
+.input-box { display: flex; min-width: 0; min-height: 40px; border: 1px solid #66738e; border-radius: 2px; background: white; box-shadow: var(--recessed); }
+.input-box:focus-within { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.input-box.invalid { border-color: var(--error); }
+.input-box input { display: block; flex: 1 1 0; min-width: 0; width: 100%; border: 0; outline: none; background: transparent; color: var(--ink); padding: 8px 10px; }
+.input-box input::placeholder { color: #626c7b; opacity: 1; }
+.nick-prefix { display: grid; align-items: center; justify-items: center; width: 40px; flex: none; margin: 2px 0 1px 2px;
+  border-right: 1px solid #a8b2c5; background: linear-gradient(#e1e8f2,#c4d0e2); color: #3c4c69; font: bold 18px/1 Arial,sans-serif; }
+.eye-button { display: grid; place-items: center; align-self: stretch; min-width: 42px; margin: 2px; border: 1px solid #8c6a35;
+  background: linear-gradient(#ffd47d,var(--amber)); color: #362d20; box-shadow: inset 1px 1px #fff1bb,inset -1px -1px #be8431; border-radius: 2px; }
+.eye-button .od-icon { --od-icon-size: 18px; }
+.eye-button .eye-slash { display: none; }
+.eye-button[aria-pressed="true"] .eye-slash { display: block; }
+.actions { margin-top: 20px; padding-top: 16px; border-top: 1px dotted #9399a7; }
+.action { min-height: 40px; display: inline-flex; gap: 12px; align-items: center; justify-content: center; padding: 8px 16px;
+  border: 1px solid #885222; border-radius: 2px; box-shadow: inset 1px 1px #ffe0af, inset -1px -1px #b96f29, 1px 2px #9da1ac;
+  font: 700 13px/1.2 Arial, sans-serif; letter-spacing: .4px; text-transform: uppercase; text-decoration: none; color: #251d1b;
+  background: linear-gradient(#ffb45b, var(--orange) 57%, #ed841e); transition: transform var(--press-time) ease-out; }
+.action .od-icon { --od-icon-size: 15px; }
+.side { --od-gap: 12px; }
+.guide { background: #ecf1f5; }
+.guide-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; background: var(--metal); border-bottom: 1px solid var(--seam); box-shadow: var(--raised); }
+.guide-head h2 { display: inline-flex; align-items: center; align-self: stretch; padding: 0 20px 0 12px; background: linear-gradient(#ffda85,var(--amber));
+  box-shadow: inset 0 1px #fff2bb,inset 0 -1px #b5863e; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.guide-head .cap-screw { margin-right: 12px; }
+.guide-body { padding: 14px 16px 16px; box-shadow: var(--raised); }
+.guide-body ul { display: grid; gap: 7px; padding-left: 13px; list-style: square; font-size: 13px; line-height: 1.4; }
+.guide-body li::marker { color: #4a5a7d; font-size: .8em; }
+.example { display: flex; flex-wrap: wrap; column-gap: 8px; align-items: baseline; padding-top: 10px; border-top: 1px dotted #95a2b9; margin-top: 12px; font-size: var(--small); color: #44516a; }
+.example code { color: #213e55; font: bold 13px/1.35 "Courier New",monospace; }
+.signin { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 64px; padding: 12px 16px;
+  background: var(--grille); box-shadow: inset 1px 1px #6d788d, inset -1px -1px #131b29, 1px 2px #63718d; color: white; text-decoration: none; }
+.signin-label { --od-gap: 2px; }
+.signin-label small { color: #d1dcec; font-size: var(--small); }
+.signin-label strong { font-size: 16px; }
+.round-arrow { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(#ffbf6a,#f68d1f); box-shadow: inset 0 1px #ffe4aa, 1px 2px #0f1828; }
+.round-arrow .od-icon { --od-icon-size: 14px; color: #312a25; }
+.footer { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 4px 16px; background: var(--grille); color: #d0daec; border: 1px solid var(--edge); box-shadow: inset 0 1px #718098; }
+.footer-label { display: flex; align-items: center; gap: 9px; font: 700 10px/1.3 Arial,sans-serif; text-transform: uppercase; letter-spacing: 1px; }
+.footer-label::before { content: ""; width: 6px; height: 6px; display: block; background: var(--sky); border: 1px solid #bcd5ef; box-shadow: 0 0 0 1px #131b27; }
+.vents { width: 62px; height: 8px; background: repeating-linear-gradient(90deg,#0f1522 0 3px,#637082 3px 4px, transparent 4px 8px); transform: skewX(-25deg); }
+.error { color: var(--error); font-size: 13px; font-weight: bold; overflow-wrap: anywhere; }
+.alert { padding: 8px 10px; margin-bottom: 12px; background: #fff7f6; color: #782a2c; border: 1px solid #a96769; font-size: 13px; }
+.alert a { color: inherit; margin-right: 8px; }
+.success { min-height: 245px; display: flex; flex-direction: column; align-items: start; justify-content: center; gap: 12px; }
+.success h2 { font-size: 19px; letter-spacing: 0; text-transform: none; }
+.success p { overflow-wrap: anywhere; }
+.success .action { margin-top: 4px; }
+@media (hover: hover) {
+  .auth-nav a:hover { color: #ffd27e; text-decoration: underline; text-underline-offset: 4px; }
+  .action:hover { background: linear-gradient(#ffbd70,#ffa03c 60%,#f2912b); }
+  .eye-button:hover { background: #ffcf73; }
+  .signin:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+}
+.action:active,.eye-button:active { transform: translateY(1px); box-shadow: inset 1px 1px 0 #98652d; }
+@media (max-width: 720px) {
+  body { padding-inline: 12px; }
+  .body-grid { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); }
+  .form-body { padding: 16px; }
+  .hero { padding-inline: 24px; }
+}
+@media (max-width: 600px) {
+  body { padding: 12px 8px; align-items: start; }
+  .chassis { padding-inline: 5px; }
+  .edge-rail { height: 14px; }
+  .mast { padding-inline: 10px; gap: 8px; }
+  .brand { --od-gap: 6px; padding-block: 8px; }
+  .brand-name { font-size: 29px; }
+  .auth-nav { gap: 8px; } .auth-nav a { font-size: var(--label); }
+  .auth-nav a[aria-current]::before { display: none; }
+  .hero { min-height: 144px; padding: 24px 16px; }
+  .hero-copy { max-width: 78%; } .hero p { font-size: 14px; max-width: 230px; }
+  .circuit { width: 600px; right: -137px; opacity: .55; }
+  .body-grid { grid-template-columns: minmax(0,1fr); }
+  .subnav { padding-inline: 12px; }
+  .input-box, .eye-button, .action { min-height: 44px; }
+  .eye-button { min-width: 44px; margin: 0; }
+  .input-box input { font-size: 16px; }
+  .signin { min-height: 60px; }
+}
+@media (max-width: 360px) {
+  .mast { flex-wrap: wrap; gap: 0; } .brand { flex: 1 1 100%; }
+  .auth-nav a { min-height: 44px; } .hero-copy { max-width: 100%; }
+  .action { width: 100%; padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::after, *::before { transition-duration: 0s !important; } }
+</style>
+</head>
+<body>
+<div class="chassis">
+  <div class="edge-rail" aria-hidden="true"><span></span></div>
+  <header>
+    <div class="mast">
+      <div class="brand od-row"><span class="brand-logo"><img class="od-media" src="logo.png" width="128" height="128" alt=""></span><span class="brand-name">квак</span></div>
+      <nav class="auth-nav" aria-label="Доступ к аккаунту">
+        <a href="index.html">Вход</a><span class="nav-seam" aria-hidden="true"></span>
+        <a id="current-route" href="register.html" aria-current="page">Регистрация</a>
+      </nav>
+    </div>
+    <div class="subnav"><div class="location"><span>Аккаунт</span><span class="loc-arrow" aria-hidden="true"></span><strong>Регистрация</strong></div><span class="fins" aria-hidden="true"></span></div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <svg class="circuit" viewBox="0 0 794 164" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="face" x1="0" y1="0" x2=".65" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#fbfeff"/><stop offset=".18" stop-color="#c6d6e1"/><stop offset=".46" stop-color="#edf5fa"/><stop offset=".7" stop-color="#adc1d0"/><stop offset="1" stop-color="#8ea7bd"/>
+          </linearGradient>
+          <linearGradient id="side" x2="1" y2="1"><stop stop-color="#7991a0"/><stop offset=".5" stop-color="#405b70"/><stop offset="1" stop-color="#9eb1c1"/></linearGradient>
+          <linearGradient id="shackle" x1="0" y1="0" x2="1" y2=".15"><stop stop-color="#7390a5"/><stop offset=".18" stop-color="#f3fbff"/><stop offset=".48" stop-color="#a0b5c2"/><stop offset=".72" stop-color="#f7fdff"/><stop offset="1" stop-color="#7a96ac"/></linearGradient>
+          <linearGradient id="traces"><stop stop-color="#87cad6" stop-opacity=".04"/><stop offset=".7" stop-color="#a0e0e8" stop-opacity=".48"/><stop offset="1" stop-color="#aee6e9" stop-opacity=".28"/></linearGradient>
+          <pattern id="brushed" patternUnits="userSpaceOnUse" width="4" height="4"><path d="M0 1h4" stroke="#fff" opacity=".28" stroke-width=".65"/><path d="M0 3h4" stroke="#415f71" opacity=".25" stroke-width=".65"/></pattern>
+          <pattern id="contact" patternUnits="userSpaceOnUse" width="8" height="8"><circle cx="2" cy="2" r="1.1" fill="#b0d7df" opacity=".48"/></pattern>
+          <symbol id="register-cross" viewBox="0 0 12 12"><path d="M0 6h12M6 0v12" stroke="#b9dfe4" opacity=".65"/></symbol>
+        </defs>
+        <g fill="none" stroke="url(#traces)" stroke-width="1.35">
+          <path d="M140 0l36 36h75l16 16h89l20-20h99l23-23h52M82 0l26 26h93l19 19h28M96 164l30-30h85l17-17h94l20-20h94l27-27h81M192 164l22-22h99l25-25h79l20-20h50M326 0l23 23h56l20-20h62M310 164l16-16h112l18-18h36l24-24h63M179 0l26 26h83l16 16h67"/>
+          <path d="M401 0l13 13h74l25 25h59M468 0l11 11h47l24 24h38M504 164l19-19h43l20-20h23M684 4h30l17 17h34l18 18h28M688 13h21l20 20h29l21 21h36M704 82h35l20-20h53M701 95h36l24 24h51M690 127h38l20 20h60M655 164l17-17h47l17 17"/>
+        </g>
+        <g fill="#588d98" stroke="#a6cfd6" opacity=".7"><circle cx="550" cy="9" r="2.4"/><circle cx="544" cy="70" r="2.4"/><circle cx="487" cy="97" r="2.4"/><circle cx="572" cy="38" r="2.4"/><circle cx="579" cy="106" r="2.4"/><circle cx="371" cy="42" r="2.4"/></g>
+        <path fill="url(#contact)" d="M465 48h48v22h-48zm241 33h71v28h-71zM339 136h50v15h-50zM612 5h72v13h-72z"/>
+        <g fill="none" stroke="#b2dee6"><circle cx="639" cy="80" r="85" opacity=".14"/><circle cx="639" cy="80" r="76" opacity=".28" stroke-dasharray="1 6"/><path d="M551 46a94 94 0 0 1 31-40m92 160a94 94 0 0 0 51-56" opacity=".45" stroke-width="2"/></g>
+        <use href="#register-cross" x="525" y="22" width="10" height="10"/><use href="#register-cross" x="755" y="130" width="10" height="10"/>
+        <g transform="translate(4 2) rotate(-12 633 88)">
+          <path d="M600 79V53c0-47 65-47 65-3v31" fill="none" stroke="#112d3c" stroke-width="20" transform="translate(4 4)" opacity=".55"/>
+          <path d="M600 79V53c0-45 64-45 64-3v31" fill="none" stroke="#526c80" stroke-width="18"/>
+          <path d="M599 77V52c0-45 64-45 64-3v31" fill="none" stroke="url(#shackle)" stroke-width="14"/>
+          <path d="M594 71V52c0-24 15-37 33-37" fill="none" stroke="#eff9ff" stroke-width="2.1"/>
+          <path d="M585 60h94l10 10v67l-11 11h-87l-14-12V72z" fill="#0c2b3a" opacity=".55" transform="translate(5 6)"/>
+          <path d="M583 60h92l12 11v65l-11 11h-88l-15-12V72z" fill="url(#side)" stroke="#294455" stroke-width="2"/>
+          <path d="M583 60h85l10 9v62l-9 9h-86l-10-10V70z" fill="url(#face)" stroke="#324e62" stroke-width="1.6"/>
+          <path d="M583 60h85l10 9v62l-9 9h-86l-10-10V70z" fill="url(#brushed)"/>
+          <path d="M576 78v-7l8-8h83l8 7" fill="none" stroke="#fff" stroke-width="2.1"/>
+          <path d="M577 127l8 9h82l8-8" fill="none" stroke="#738a9f" stroke-width="2"/>
+          <path d="M679 72l6 3v56l-6 5" fill="#506a81"/><path d="M679 73v54" stroke="#d2e1ea"/>
+          <g fill="#7a90a2" stroke="#eef6fb" stroke-width="1"><circle cx="586" cy="73" r="2.2"/><circle cx="665" cy="73" r="2.2"/><circle cx="586" cy="126" r="2.2"/><circle cx="665" cy="126" r="2.2"/></g>
+          <path d="M621 105a11 11 0 1 1 11 .4l3.5 14.6h-18z" fill="#eef5f8" transform="translate(0 1.6)"/>
+          <path d="M621 105a11 11 0 1 1 11 .4l3.5 14.6h-18z" fill="#203f52" stroke="#6e8696" stroke-width="1.6"/>
+          <path d="M619 97a8 8 0 0 1 9-9" fill="none" stroke="#0f2939" stroke-width="2"/>
+        </g>
+      </svg>
+      <div class="hero-copy"><h1 id="page-title">Регистрация</h1><p>Придумайте вымышленные ник и пароль для этого макета.</p></div>
+    </section>
+    <div class="body-grid">
+      <section class="panel" aria-labelledby="form-heading">
+        <header class="plate-heading"><h2 id="form-heading">Данные аккаунта</h2><span class="fins" aria-hidden="true"></span></header>
+        <form id="register-form" class="form-body" novalidate autocomplete="off">
+          <div id="validation-summary" class="alert" role="alert" hidden>Проверьте оба поля. <a href="#nick">Ник</a><a href="#password">Пароль</a></div>
+          <div class="od-stack form-fields">
+            <div class="field od-field">
+              <label for="nick">Ник</label>
+              <div id="nick-box" class="input-box"><span class="nick-prefix" aria-hidden="true">@</span><input id="nick" type="text" placeholder="Учебный ник" required autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="nick-rules nick-error"></div>
+              <p id="nick-error" class="error" aria-live="polite" hidden></p>
+            </div>
+            <div class="field od-field">
+              <label for="password">Пароль</label>
+              <div id="password-box" class="input-box">
+                <input id="password" type="password" placeholder="Учебный пароль" required aria-describedby="password-error">
+                <button type="button" id="show-password" class="eye-button" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false" aria-controls="password">
+                  <svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/><path class="eye-slash" d="M4 3.5 20 20.5"/></svg>
+                </button>
+              </div>
+              <p id="password-error" class="error" aria-live="polite" hidden></p>
+            </div>
+          </div>
+          <div class="actions"><button type="button" class="action" id="create-account">Создать аккаунт
+            <svg class="od-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8h11m-5-5 5 5-5 5"/></svg>
+          </button></div>
+          <p id="save-error" class="error" role="alert" hidden></p>
+        </form>
+        <div id="success" class="form-body success" hidden role="status">
+          <h2 id="success-title" tabindex="-1">Аккаунт создан</h2>
+          <p>Теперь можно войти с ником <strong id="created-handle"></strong> и своим паролем.</p>
+          <a class="action" id="created-login" href="index.html">Перейти ко входу <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+      <aside class="side od-stack" aria-label="Помощь с регистрацией">
+        <section class="guide panel" aria-labelledby="guide-heading">
+          <div class="guide-head"><h2 id="guide-heading">Правила ника</h2><span class="cap-screw" aria-hidden="true"></span></div>
+          <div class="guide-body">
+            <ul id="nick-rules"><li>После @ — строчная латинская буква или цифра.</li><li>Дальше — латинские буквы, цифры, дефис или знак подчёркивания.</li><li>Регистр важен. @mira и @miRa — разные ники.</li></ul>
+            <p class="example"><span>Например</span><code>@student_01</code></p>
+          </div>
+        </section>
+        <a href="index.html" class="signin panel">
+          <span class="signin-label od-field"><small>Уже есть аккаунт?</small><strong>Войти в квак</strong></span>
+          <span class="round-arrow" aria-hidden="true"><svg class="od-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 3 5 5-5 5"/></svg></span>
+        </a>
+      </aside>
+    </div>
+  </main>
+  <footer class="footer"><span class="footer-label">Гостевой доступ</span><span class="vents" aria-hidden="true"></span></footer>
+  <div class="edge-rail" aria-hidden="true"><span></span></div>
+</div>
+<script src="identity.js"></script>
+<script src="session.js"></script>
+<script src="direct.js"></script>
+<script src="groups.js"></script>
+<script src="access.js"></script>
+<script src="visibility.js"></script>
+<script src="send.js"></script>
+<script src="history.js"></script>
+<script src="list.js"></script>
+<script>
+(() => {
+  "use strict";
+  const K = window.Kvak ||= {};
+  const byId = id => document.getElementById(id);
+  const form = byId("register-form");
+  const nick = byId("nick");
+  const password = byId("password");
+  const toggle = byId("show-password");
+  const submit = byId("create-account");
+  const summary = byId("validation-summary");
+  const saveError = byId("save-error");
+
+  // A fixed @ is part of the field's visible value. Accept a full handle on paste too.
+  nick.addEventListener("input", () => {
+    if (nick.value.startsWith("@") && !nick.value.startsWith("@@")) nick.value = nick.value.slice(1);
+  });
+
+  function nickProblem() {
+    if (!nick.value) return "Введите ник после @.";
+    const handle = "@" + nick.value;
+    if (!K.identityHandle(handle)) return "Проверьте символы. Начните с a–z или 0–9, дальше допустимы также A–Z, дефис и подчёркивание.";
+    if (K.account(handle)) {
+      return "Этот ник уже занят. Выберите другой.";
+    }
+    return "";
+  }
+  function showFieldError(input, message) {
+    const error = byId(input.id + "-error");
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    byId(input.id + "-box").classList.toggle("invalid", Boolean(message));
+    error.textContent = message;
+    error.hidden = !message;
+  }
+  function passwordProblem() {
+    return password.value.length ? "" : "Придумайте пароль для входа.";
+  }
+  nick.addEventListener("blur", () => {
+    if (!nick.value) return;
+    try { showFieldError(nick, nickProblem()); } catch { /* Submit reports storage errors. */ }
+  });
+  password.addEventListener("blur", () => {
+    if (password.value) showFieldError(password, "");
+  });
+  form.addEventListener("input", event => {
+    if (event.target !== nick && event.target !== password) return;
+    showFieldError(event.target, "");
+    summary.hidden = true;
+    saveError.hidden = true;
+  });
+
+  toggle.addEventListener("click", () => {
+    const reveal = password.type === "password";
+    password.type = reveal ? "text" : "password";
+    toggle.setAttribute("aria-pressed", String(reveal));
+    toggle.title = reveal ? "Скрыть пароль" : "Показать пароль";
+    toggle.setAttribute("aria-label", toggle.title);
+  });
+
+  async function saveAccount() {
+    const nickError = nickProblem();
+    const passError = passwordProblem();
+    showFieldError(nick, nickError);
+    showFieldError(password, passError);
+    summary.hidden = !(nickError && passError);
+    if (nickError || passError) {
+      (nickError ? nick : password).focus();
+      return;
+    }
+    const handle = "@" + nick.value;
+    if (!await K.registerAccount(handle, password.value)) {
+      showFieldError(nick, "Этот ник уже занят. Выберите другой.");
+      nick.focus();
+      return;
+    }
+    password.value = "";
+    form.hidden = true;
+    byId("created-handle").textContent = handle;
+    byId("created-login").href = "index.html?user=" + encodeURIComponent(handle);
+    byId("success").hidden = false;
+    byId("success-title").focus();
+  }
+  async function register() {
+    if (submit.disabled || form.hidden) return;
+    submit.disabled = true;
+    saveError.hidden = true;
+    try {
+      await saveAccount();
+    } catch {
+      saveError.textContent = "Не удалось сохранить аккаунт. Проверьте доступ к локальному хранилищу и попробуйте ещё раз.";
+      saveError.hidden = false;
+    } finally {
+      submit.disabled = false;
+    }
+  }
+  submit.addEventListener("click", register);
+  form.addEventListener("submit", event => { event.preventDefault(); register(); });
+  form.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing && (event.target === nick || event.target === password)) {
+      event.preventDefault();
+      register();
+    }
+  });
+  byId("current-route").addEventListener("click", event => {
+    if (!location.pathname.endsWith("/register.html")) {
+      event.preventDefault();
+      (form.hidden ? byId("success-title") : nick).focus();
+    }
+  });
+})();
+</script>
+</body>
+</html>

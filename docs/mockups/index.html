@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Вход · квак</title>
+  <style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  /* containers */
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  /* stacked information: each piece is its own line — never sibling inline spans */
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  /* media keeps its intrinsic ratio by default; never a distorted or cropped
+     cover by accident. height:auto lets the ratio win over an <img height="…">
+     attribute. Cropping to a uniform box is an explicit opt-in: set --od-ratio
+     AND add .od-media-cover together (per the core rule, only where a crop is
+     deliberate — tile thumbs, decorative fills — never on full-frame content). */
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  /* data text only — authored copy is rewritten to its budget instead */
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }   /* block-level reservation for a shared baseline */
+  .od-nowrap  { white-space: nowrap; }           /* 数字+单位 · 价格+起 · 日期+星期 */
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; } /* CJK labels break at spaces / <wbr> first */
+
+  /* screen skeleton (optional): bars take their own space, the middle scrolls — no padding guessed for chrome */
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  /* horizontal rail: the next item peeks at the edge; trailing room survives overflow */
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+    :root {
+      --canvas: #7a8aba;
+      --raised: #8ba1d4;
+      --sky: #9fbee7;
+      --ice: #c0d5e6;
+      --lavender: #acace7;
+      --seam: #3d4f97;
+      --muted: #60619c;
+      --line: #5a5f8c;
+      --carbon: #21242e;
+      --nav-gold: #e48600;
+      --amber: #ecab37;
+      --signal: #f68d1f;
+      --platinum: #dedede;
+      --white: #fff;
+      --error: #a21726;
+      --shine: #e4ecff;
+      --steel: #a6b5d6;
+      --step: 8px;
+      --gutter: 16px;
+      --room: 24px;
+      --body-size: 14px;
+      --small: 12px;
+      --legend: 11px;
+      --face: Arial, Helvetica, sans-serif;
+      --display: "Arial Black", Arial, Helvetica, sans-serif;
+      --mono: "Courier New", monospace;
+      --body-brush: repeating-linear-gradient(0deg, #ffffff12 0 1px, transparent 1px 3px, #3544770b 3px 4px);
+      --dots: radial-gradient(circle, #0e1119 0 .8px, transparent 1.1px);
+      --dots-lit: radial-gradient(circle, #52607980 0 .85px, transparent 1.15px);
+      --raised-edge: inset 1px 1px 0 var(--shine), inset -1px -1px 0 var(--line);
+      --cut: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: clamp(24px, 7vh, 72px) 16px 48px;
+      min-height: 100vh;
+      color: var(--carbon);
+      font: var(--body-size)/1.45 var(--face);
+      background: repeating-linear-gradient(135deg, #ffffff25 0 1px, transparent 1px 4px), #d5d9e4;
+    }
+    button, input { font: inherit; color: inherit; }
+    h1, h2, p, dl, dd { margin: 0; }
+    a { color: var(--seam); }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #243f92; outline-offset: 3px; }
+    .carbon {
+      background-color: var(--carbon);
+      background-image: var(--dots), var(--dots-lit), linear-gradient(178deg, #373e4d, var(--carbon) 65%);
+      background-size: 4px 4px, 4px 4px, 100% 100%;
+      background-position: 0 0, 0 1px, 0 0;
+    }
+    .legend { font-size: var(--legend); font-weight: 700; line-height: 1.2; letter-spacing: .075em; text-transform: uppercase; }
+    .case {
+      max-width: 828px; margin: 0 auto; padding: 2px;
+      clip-path: var(--cut); background: #43506d;
+    }
+    .faceplate {
+      min-width: 0; clip-path: var(--cut);
+      background: var(--body-brush), linear-gradient(100deg, #91a3cd, #bcc9e4 43%, #8a9ac0);
+      box-shadow: var(--raised-edge);
+      padding: var(--step);
+    }
+    .masthead {
+      min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: var(--gutter);
+      padding: 8px 24px 8px 16px; border: 1px solid #22293b;
+      box-shadow: inset 0 1px #647188, inset 0 -2px #131823;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; }
+    .brand-mark { width: 48px; flex: 0 0 48px; display: block; }
+    .brand-mark img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .brand-word {
+      font: italic 900 38px/.95 var(--display); letter-spacing: -2.8px;
+      padding: 0 5px 5px 0; text-shadow: 2px 2px 0 #0b1020;
+    }
+    .auth-nav { display: flex; align-items: center; gap: var(--gutter); }
+    .auth-nav a {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+      font-size: 13px; line-height: 1; letter-spacing: .55px; text-transform: uppercase;
+      font-weight: 700; color: #f1a43b; text-decoration: none;
+    }
+    .auth-nav a[aria-current] { color: #ffc466; }
+    .auth-nav a[aria-current]::before {
+      content: ""; width: 0; height: 0; border-block: 4px solid transparent; border-left: 6px solid var(--signal);
+    }
+    .nav-seam { width: 2px; height: 16px; border-left: 1px solid #090e1b; border-right: 1px solid #616b7d; }
+    .masthead :focus-visible, .registration:focus-visible { outline-color: #ffc465; }
+    .subnav {
+      min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: var(--gutter);
+      padding: 4px 16px; border: 1px solid #677ca4; border-top: 0;
+      background: linear-gradient(#c5d9ee, var(--sky)); box-shadow: inset 0 1px #e5f0fc, inset 0 -1px #b2c9e6;
+    }
+    .breadcrumb { display: flex; align-items: center; gap: 10px; font-size: var(--small); }
+    .breadcrumb b { font-weight: 700; }
+    .breadcrumb .chev { width: 5px; height: 5px; transform: rotate(-45deg); border-right: 1px solid; border-bottom: 1px solid; }
+    .slots { display: flex; align-items: center; gap: 3px; }
+    .slots i { width: 3px; height: 10px; transform: skew(-30deg); background: #63769c; border-right: 1px solid #e1eaff; }
+    .inside { padding: var(--gutter) var(--step); }
+    .hero-edge { padding: 2px; background: #505d87; clip-path: var(--cut); }
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 1fr) 45%; align-items: stretch;
+      position: relative; isolation: isolate; min-height: 176px; clip-path: var(--cut);
+      background-color: var(--lavender);
+      background-image: linear-gradient(90deg, #d8e1f6e6, #ccd2f166 44%, #8a9aca26 75%),
+        linear-gradient(#f0f4ff54 1px, transparent 1px), linear-gradient(90deg, #f0f4ff54 1px, transparent 1px),
+        linear-gradient(#727fa34a 1px, transparent 1px), linear-gradient(90deg, #727fa34a 1px, transparent 1px),
+        linear-gradient(125deg, #d5def5, #99a7d4);
+      background-size: auto, 16px 16px, 16px 16px, 80px 80px, 80px 80px, auto;
+      box-shadow: inset 1px 1px #e8efff, inset -1px -1px #7483ab;
+    }
+    .hero-copy { display: flex; justify-content: center; align-items: flex-start; flex-direction: column; gap: 12px; padding: 24px 0 24px 32px; z-index: 1; }
+    h1 {
+      margin: 0; padding-right: 6px; color: #fff; font: italic 900 clamp(48px, 5vw, 64px)/1 var(--display);
+      letter-spacing: -.055em; -webkit-text-stroke: 2px #2c3454; paint-order: stroke fill;
+      text-shadow: 1px 1px #303a5a, 2px 2px #303a5a, 3px 3px #303a5a, 4px 4px #303a5a;
+    }
+    .hero-copy p { font-size: 15px; line-height: 1.35; font-weight: 700; }
+    .hero-art { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 2px 8px; }
+    .terminal { width: 100%; height: auto; display: block; max-height: 180px; }
+    .hero::after {
+      content: ""; position: absolute; left: 32px; bottom: 8px; width: 64px; height: 3px; opacity: .65;
+      background: repeating-linear-gradient(90deg, #52658e 0 2px, transparent 2px 4px);
+    }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: var(--gutter); margin-top: var(--gutter); align-items: stretch; }
+    .panel { min-width: 0; border: 1px solid #53628a; box-shadow: 1px 1px #d6e1f7; background: var(--platinum); }
+    .panel-head {
+      display: flex; align-items: center; gap: var(--step); min-height: 32px; padding: 6px 12px;
+      color: #20283b; background: var(--body-brush), linear-gradient(#b9c9e5, #92a5cf);
+      border-bottom: 1px solid #617193; box-shadow: inset 1px 1px #dfe9fa;
+    }
+    .ridge { display: block; width: 12px; height: 10px; background: repeating-linear-gradient(0deg, #495a7c 0 1px, #cedcf4 1px 2px, transparent 2px 4px); }
+    .panel-head .track { flex: 1; height: 4px; border-block: 1px solid #7489aa; box-shadow: 0 1px #d2def0; margin-left: 4px; }
+    .form-body {
+      padding: 20px 24px; display: grid; align-content: center; gap: 16px;
+      background: linear-gradient(120deg, #f6f7f9, #e5e8ee);
+      box-shadow: inset 1px 1px #fff, inset -1px -1px #b2bbcd;
+    }
+    .signin { display: grid; grid-template-rows: auto 1fr; }
+    .field { --od-gap: 6px; }
+    label { font-weight: 700; font-size: 13px; }
+    .input-box {
+      display: flex; align-items: center; background: var(--white); border: 1px solid #6c7591;
+      border-radius: 2px; color: #56617c; box-shadow: inset 1px 2px #dbe0e9, 0 1px var(--white);
+    }
+    .input-box:focus-within { outline: 2px solid var(--seam); outline-offset: 1px; }
+    .input-box:has([aria-invalid="true"]) { border-color: var(--error); }
+    .input-box > .od-icon { --od-icon-size: 16px; margin-left: 12px; }
+    input {
+      display: block; width: 100%; min-width: 0; min-height: 40px;
+      border: 0; background: transparent; padding: 8px; outline: none; color: var(--carbon);
+    }
+    input::placeholder { color: #737b8b; opacity: 1; }
+    .reveal {
+      min-width: 40px; min-height: 40px; display: grid; place-items: center;
+      border: 0; background: transparent; color: #505b77; border-radius: 1px;
+    }
+    .reveal:focus-visible { outline-offset: -3px; }
+    .reveal .od-icon { --od-icon-size: 18px; }
+    .reveal[aria-pressed="true"] { color: var(--seam); background-color: #e7edfa; }
+    .error { color: var(--error); font-size: var(--small); font-weight: 700; }
+    .form-action { padding-top: var(--gutter); border-top: 1px dotted #8790a5; display: flex; align-items: center; }
+    .bevel {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--step);
+      border: 1px solid #6e573b; border-radius: 2px; font-weight: 700; line-height: 1.15;
+      box-shadow: inset 1px 1px #ffe7a6, inset -1px -1px #aa671e, 1px 1px #a7a9b5;
+      color: #271c13;
+    }
+    .forward {
+      min-width: 128px; min-height: 36px; padding: 8px 20px; gap: 16px;
+      font-size: 13px; letter-spacing: .04em; text-transform: uppercase; background: linear-gradient(#ffb257, var(--signal));
+    }
+    .right-rail { display: grid; align-content: start; grid-template-rows: 1fr auto; gap: 12px; }
+    .demo-panel { display: flex; flex-direction: column; background: #e7edf5; }
+    .demo-panel .panel-head { background: var(--body-brush), linear-gradient(#c5d5ea, #aabddd); }
+    .demo-body { flex: 1; padding: var(--gutter); background: linear-gradient(135deg,#f3f6fa,#dae4f1); box-shadow: inset 1px 1px white, inset -1px -1px #adb9cb; }
+    .demo-body p { font-size: var(--small); color: #444e63; margin-bottom: 8px; }
+    .credentials { display: grid; margin: 0 0 12px; padding: 0; }
+    .credentials select { min-height: 32px; padding: 4px 8px; border: 1px solid var(--line); background: var(--white); color: var(--carbon); font: inherit; cursor: pointer; }
+    .credentials div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--step); padding: 4px 0; border-bottom: 1px dotted #8c99b0; }
+    dt { font-size: var(--small); }
+    dd { font: 700 14px/1.35 var(--mono); }
+    .autofill { min-height: 32px; padding: 6px 12px; width: 100%; font-size: var(--small); background: linear-gradient(#ffdc86, var(--amber)); }
+    .autofill .od-icon { --od-icon-size: 15px; }
+    .demo-tab { display: inline-block; margin-top: var(--step); font-size: var(--small); }
+    .registration {
+      display: flex; gap: 12px; align-items: center; min-height: 56px;
+      padding: 8px 16px; border: 1px solid #202838; color: var(--white); text-decoration: none;
+      box-shadow: inset 1px 1px #6e7d93, inset -1px -1px #111826, 1px 1px #e1e7f7;
+    }
+    .registration .question { display: block; font: 400 var(--small)/1.4 var(--face); color: #c8d5e9; }
+    .registration strong { font-size: 14px; }
+    .register-arrow { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: var(--signal); box-shadow: inset 0 1px #ffd399, inset 0 -2px #be721d; color: #242527; }
+    .register-arrow .od-icon { --od-icon-size: 13px; }
+    .base-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px;
+      min-height: 32px; color: #d2dded; border: 1px solid #202735; box-shadow: inset 0 1px #59687d; font-size: 11px;
+    }
+    .status { display: flex; align-items: center; gap: 8px; }
+    .status-light { width: 8px; height: 8px; border-radius: 50%; background: #a2b6d1; border: 1px solid #354359; box-shadow: inset 0 1px #e3efff; }
+    .base-bar .slots i { height: 9px; background: #111822; border-right-color: #606b80; }
+    .symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .od-icon { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (hover:hover) {
+      .auth-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+      .bevel:hover { background-color: var(--amber); background-image: linear-gradient(#ffe299, #f7af42); border-color: #644218; }
+      .forward:hover { background-image: linear-gradient(#ffc176, #ff9a34); }
+      .reveal:hover { background: #e8edf7; color: #242c47; }
+      .registration:hover strong { text-decoration: underline; text-underline-offset: 2px; }
+    }
+    .bevel:active { box-shadow: inset 1px 2px #a56c2e, inset -1px -1px #ffe3a0; }
+    @media (max-width: 700px) {
+      body { padding: 16px 8px 32px; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .right-rail { grid-template-rows: auto auto; }
+      .hero-copy { padding-left: 24px; }
+      .auth-nav { gap: var(--step); }
+      .form-body { padding: var(--gutter); }
+      .forward, .autofill, .reveal, input { min-height: 44px; }
+      .reveal { min-width: 44px; }
+    }
+    @media (max-width: 520px) {
+      body { padding: 8px 4px 24px; }
+      .masthead { padding: 8px; gap: 8px; flex-wrap: wrap; }
+      .brand { gap: 6px; }
+      .brand-word { font-size: 30px; }
+      .auth-nav a { font-size: 11px; }
+      .auth-nav a[aria-current] { gap: 4px; }
+      .subnav { padding-inline: 8px; }
+      .inside { padding: 8px 0; }
+      .hero { grid-template-columns: minmax(0,1fr); }
+      .hero-copy { padding: 16px; gap: 8px; }
+      .hero-copy p { font-size: 14px; }
+      .hero-art { padding: 0 16px 8px; justify-content: flex-end; }
+      .terminal { width: min(72%, 224px); }
+      .workspace { margin-top: 8px; gap: 8px; }
+      .right-rail { gap: 8px; }
+      .base-bar { padding-inline: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20v-2a7.5 7.5 0 0 1 15 0v2z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></symbol>
+    <symbol id="i-fill" viewBox="0 0 24 24"><path d="M8 7H5v14h14V7h-3"/><rect x="8" y="3" width="8" height="5" rx="1"/><path d="M8.5 12h7m-7 4h5"/></symbol>
+  </svg>
+  <div class="case"><div class="faceplate">
+    <header>
+      <div class="masthead carbon">
+        <a class="brand" href="index.html" aria-label="квак — вход">
+          <span class="brand-mark"><img class="od-media" src="logo.png" width="128" height="128" alt=""></span>
+          <span class="brand-word">квак</span>
+        </a>
+        <nav class="auth-nav" aria-label="Навигация по аккаунту">
+          <a href="index.html" aria-current="page">Вход</a><span class="nav-seam" aria-hidden="true"></span><a href="register.html">Регистрация</a>
+        </nav>
+      </div>
+      <div class="subnav">
+        <div class="breadcrumb" aria-label="Текущий раздел"><span>Аккаунт</span><i class="chev" aria-hidden="true"></i><b>Вход</b></div>
+        <span class="slots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+    </header>
+    <main class="inside">
+      <div class="hero-edge">
+        <section class="hero" aria-labelledby="page-title">
+          <div class="hero-copy"><h1 id="page-title">Вход</h1><p>Войдите с учебным аккаунтом, чтобы открыть свои чаты.</p></div>
+          <div class="hero-art" aria-hidden="true">
+            <svg class="terminal" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="top" x2=".9" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f5f7ff"/><stop offset=".48" stop-color="#d4d9ec"/><stop offset="1" stop-color="#b7c4df"/></linearGradient>
+                <linearGradient id="front" x2=".6" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#edf0fc"/><stop offset=".65" stop-color="#b6c1dc"/><stop offset="1" stop-color="#9ca9c8"/></linearGradient>
+                <linearGradient id="side" x2="1" y2=".85" gradientUnits="objectBoundingBox"><stop stop-color="#8393b8"/><stop offset=".55" stop-color="#a6b4d1"/><stop offset="1" stop-color="#717fa1"/></linearGradient>
+                <linearGradient id="glass" x2=".87" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#6877b1"/><stop offset=".45" stop-color="#3e507e"/><stop offset="1" stop-color="#25324e"/></linearGradient>
+                <linearGradient id="bubble" x2=".3" y2="1"><stop stop-color="#f2f9ff"/><stop offset="1" stop-color="#b4c6e8"/></linearGradient>
+                <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 3.5h4" stroke="#ccdcff" opacity=".16" stroke-width=".8"/></pattern>
+                <g id="keycap"><path d="M0 0h6v4.3H0z" fill="#74829e"/><path d="M.6 0h5.3v3H.6z" fill="#d7dfef"/><path d="M1 .5h4.3" stroke="#eff2fb" stroke-width=".6"/></g>
+                <g id="keys"><use href="#keycap"/><use href="#keycap" x="8"/><use href="#keycap" x="16"/><use href="#keycap" x="24"/><use href="#keycap" x="32"/><use href="#keycap" x="40"/><use href="#keycap" x="48"/><use href="#keycap" x="56"/><use href="#keycap" x="64"/><use href="#keycap" x="72"/></g>
+              </defs>
+              <g opacity=".65" stroke="#7282ac" stroke-width=".9" fill="none">
+                <path d="M4 78h27l16-16h25M0 86h34l16-16h12M248 40h25l11-11h29M249 130h28l19 19h24"/>
+                <circle cx="72" cy="62" r="2.5"/><circle cx="62" cy="70" r="2.5"/><circle cx="313" cy="29" r="2.5"/>
+                <path d="M28 29h10m-5-5v10m257 66h10m-5-5v10"/>
+              </g>
+              <path d="m35 165 65-31 95-24 68 40-74 29-33 14Z" fill="#53648b" opacity=".21"/>
+              <path d="M197 129c69-17 97-3 84 14-9 12-27 0-41 14" fill="none" stroke="#566480" stroke-width="2"/>
+              <g stroke="#56627c" stroke-linejoin="round">
+                <!-- Low swivel stand and flared pedestal. -->
+                <path d="m90 142 33-17 67 8 9 9-33 17-76-9Z" fill="url(#front)"/>
+                <path d="m91 142 33-16 75 10-32 16Z" fill="url(#top)"/>
+                <path d="m111 124 1 11q13 12 39 6l16-9-1-10Z" fill="url(#side)"/>
+                <!-- Tapered CRT enclosure. The face and the glass follow the same skew. -->
+                <path d="m75 36 33-20 61-9 54 12 8 13-7 66-35 31-24 8Z" fill="url(#top)"/>
+                <path d="m178 46 44-27 9 13-7 66-35 31-13 4Z" fill="url(#side)"/>
+                <path d="m179 47 1 75m9-72 35-22" fill="none" stroke="#e2e7f4" stroke-width="1.5"/>
+                <g fill="none" stroke="#687794" stroke-width="2.2">
+                  <path d="m190 57 28-17m-28 21 28-17m-28 21 28-17m-28 21 28-17m-28 21 28-17"/>
+                </g>
+                <g transform="matrix(1 .115 -.025 1 67 30)">
+                  <rect x="0" y="0" width="115" height="99" rx="7" fill="url(#front)" stroke-width="1.4"/>
+                  <path d="M3 86V9q0-6 6-6h98" stroke="#fafaff" fill="none" stroke-width="1.8"/>
+                  <rect x="9" y="9" width="97" height="74" rx="8" fill="#7b86a4" stroke="#dce4f3" stroke-width="1.8"/>
+                  <rect x="12" y="12" width="91" height="68" rx="7" fill="#2b354e" stroke="#606e89" stroke-width="2"/>
+                  <path d="M17 17q38-2 80 0 3 1 3 6v47q0 5-4 5-41 2-78 0-4 0-4-6V24q0-5 3-7Z" fill="url(#glass)" stroke="#26354b"/>
+                  <rect x="15" y="17" width="84" height="58" rx="6" fill="url(#scan)" stroke="none"/>
+                  <path d="M19 21q23-2 49-1L19 46Z" fill="#e6f4ff" opacity=".12" stroke="none"/>
+                  <path d="M55 38h25v17h-5v7l-8-7H55z" fill="#96a5d4" stroke="#293853" stroke-width="1.4"/>
+                  <path d="M34 29h35v24H49l-10 8v-8h-5Z" fill="url(#bubble)" stroke="#293853" stroke-width="1.5"/>
+                  <path d="M37 31h29" stroke="white"/>
+                  <path d="M41 40h4m4 0h4m4 0h4" stroke="#415276" stroke-width="3"/>
+                  <path d="M12 90h20" stroke="#6f7f9e" stroke-width="2"/>
+                  <path d="M12 92h20" stroke="#dce5f7"/>
+                  <rect x="87" y="88" width="8" height="3" rx=".6" fill="#8296b7" stroke="none"/>
+                  <circle cx="101" cy="89.5" r="3" fill="#aab8d2" stroke="#76849e"/>
+                </g>
+                <path d="m101 24 62-10 37 8" stroke="#f3f5ff" fill="none"/>
+              </g>
+              <!-- Beveled keyboard, stepped keys, and a corded two-button mouse. -->
+              <path d="m24 162 27-19 114 14 2 5-29 23-114-16Z" fill="#8797b9" stroke="#52617f" stroke-linejoin="round"/>
+              <path d="m24 162 27-19 114 14-29 22Z" fill="url(#front)" stroke="#6a7895" stroke-linejoin="round"/>
+              <g transform="matrix(1 .123 -.85 .68 54 146)">
+                <use href="#keys"/><use href="#keys" y="6"/><use href="#keys" x="1" y="12"/>
+                <use href="#keycap" y="18"/><use href="#keycap" x="8" y="18"/>
+                <path d="M17 18h41v4H17z" fill="#8b99b4"/><path d="M18 18h39v2.8H18z" fill="#dce4f3"/>
+                <use href="#keycap" x="61" y="18"/><use href="#keycap" x="70" y="18"/>
+                <use href="#keycap" x="85"/><use href="#keycap" x="93"/><use href="#keycap" x="85" y="6"/><use href="#keycap" x="93" y="6"/><use href="#keycap" x="85" y="12"/><use href="#keycap" x="93" y="12"/>
+              </g>
+              <path d="M225 151q10-4 20 2l6 6q2 4-2 7l-9 5q-6 3-15 0l-9-4q-4-2-1-6Z" fill="url(#front)" stroke="#566783"/>
+              <path d="m225 151 8 5 10 2m-10-2-8 6m-10 3q17 10 29 2" fill="none" stroke="#8492ad"/>
+            </svg>
+          </div>
+        </section>
+      </div>
+      <div class="workspace">
+        <section class="panel signin" aria-labelledby="form-title">
+          <div class="panel-head"><span class="ridge" aria-hidden="true"></span><h2 id="form-title" class="legend">Данные для входа</h2><span class="track" aria-hidden="true"></span></div>
+          <form class="form-body" id="login" method="post" autocomplete="off" novalidate>
+            <div class="field od-field">
+              <label for="nick">Ник</label>
+              <div class="input-box">
+                <svg class="od-icon" aria-hidden="true"><use href="#i-user"/></svg>
+                <input type="text" id="nick" name="username" required autocapitalize="none" spellcheck="false" placeholder="@mira" aria-describedby="nick-error">
+              </div>
+              <p class="error" id="nick-error" role="alert" hidden></p>
+            </div>
+            <div class="field od-field">
+              <label for="password">Пароль</label>
+              <div class="input-box">
+                <svg class="od-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+                <input type="password" id="password" name="password" required placeholder="Учебный пароль" aria-describedby="password-error">
+                <button class="reveal" type="button" id="reveal" aria-label="Показать пароль" title="Показать пароль" aria-pressed="false" aria-controls="password">
+                  <svg class="od-icon" aria-hidden="true"><use href="#i-eye"/><path id="eye-slash" d="m3 3 18 18" hidden/></svg>
+                </button>
+              </div>
+              <p class="error" id="password-error" role="alert" hidden></p>
+            </div>
+            <p class="error" id="form-error" role="alert" hidden></p>
+            <div class="form-action">
+              <button class="bevel forward" type="submit" id="enter">Войти<svg class="od-icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+            </div>
+          </form>
+        </section>
+        <aside class="right-rail" aria-label="Варианты доступа">
+          <section class="panel demo-panel" aria-labelledby="demo-title">
+            <div class="panel-head"><span class="ridge" aria-hidden="true"></span><h2 id="demo-title" class="legend">Демодоступ</h2><span class="track" aria-hidden="true"></span></div>
+            <div class="demo-body">
+              <p>Выберите один из трёх вымышленных аккаунтов. У каждого свои чаты.</p>
+              <dl class="credentials">
+                <div><dt><label for="demo-account">Демоаккаунт</label></dt><dd><select id="demo-account">
+                  <option value="@mira">@mira</option>
+                  <option value="@yan">@yan</option>
+                  <option value="@lev">@lev</option>
+                </select></dd></div>
+                <div><dt>Пароль для всех трёх</dt><dd>kvak</dd></div>
+              </dl>
+              <button id="fill-demo" class="bevel autofill" type="button"><svg class="od-icon" aria-hidden="true"><use href="#i-fill"/></svg>Заполнить поля</button>
+              <a class="demo-tab" href="index.html" target="_blank" rel="noopener">Открыть вход в новой вкладке</a>
+            </div>
+          </section>
+          <a class="carbon registration" href="register.html">
+            <span class="od-fill"><span class="question">Нет аккаунта?</span><strong>Зарегистрироваться</strong></span>
+            <span class="register-arrow"><svg class="od-icon" aria-hidden="true"><use href="#i-next"/></svg></span>
+          </a>
+        </aside>
+      </div>
+    </main>
+    <footer class="base-bar carbon">
+      <span class="status"><i class="status-light" aria-hidden="true"></i><span id="session-status" aria-live="polite">Ожидание входа</span></span>
+      <span class="slots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </footer>
+  </div></div>
+<script src="identity.js"></script>
+<script src="session.js"></script>
+<script src="direct.js"></script>
+<script src="groups.js"></script>
+<script src="access.js"></script>
+<script src="visibility.js"></script>
+<script src="send.js"></script>
+<script src="history.js"></script>
+<script src="list.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const K = window.Kvak ||= {};
+      const form = document.getElementById('login');
+      const nick = document.getElementById('nick');
+      const password = document.getElementById('password');
+      const reveal = document.getElementById('reveal');
+      const formError = document.getElementById('form-error');
+      const enter = document.getElementById('enter');
+      const status = document.getElementById('session-status');
+
+      const created = K.identityHandle(new URLSearchParams(location.search).get('user'));
+      if (created) nick.value = created;
+
+      function setFieldError(field, message) {
+        const error = document.getElementById(field.id + '-error');
+        error.textContent = message;
+        error.hidden = !message;
+        field.setAttribute('aria-invalid', String(Boolean(message)));
+      }
+
+      function clearFeedback() {
+        setFieldError(nick, '');
+        setFieldError(password, '');
+        formError.hidden = true;
+        formError.textContent = '';
+        status.textContent = 'Ожидание входа';
+      }
+
+      function showFormError(message) {
+        formError.textContent = message;
+        formError.hidden = false;
+        status.textContent = 'Вход не выполнен';
+      }
+
+      function setPasswordVisibility(visible) {
+        password.type = visible ? 'text' : 'password';
+        reveal.setAttribute('aria-pressed', String(visible));
+        reveal.title = visible ? 'Скрыть пароль' : 'Показать пароль';
+        reveal.setAttribute('aria-label', reveal.title);
+        document.getElementById('eye-slash').toggleAttribute('hidden', !visible);
+      }
+
+      function signIn(event) {
+        event.preventDefault();
+        clearFeedback();
+        const handle = K.identityHandle(nick.value);
+        if (!handle) setFieldError(nick, nick.value
+          ? 'После @ нужна строчная латинская буква или цифра. Дальше допустимы латинские буквы, цифры, дефис и подчёркивание.'
+          : 'Введите ник учебного аккаунта.');
+        if (!password.value) setFieldError(password, 'Введите пароль.');
+        if (!handle || !password.value) {
+          status.textContent = 'Заполните данные для входа';
+          (!handle ? nick : password).focus();
+          return;
+        }
+
+        try {
+          if (!K.authenticate(handle, password.value)) {
+            setFieldError(password, 'Неверный ник или пароль. Проверьте регистр букв в обоих полях.');
+            status.textContent = 'Вход не выполнен';
+            password.focus();
+            return;
+          }
+          K.login(handle);
+          if (K.me() !== handle) {
+            showFormError('Не удалось начать сеанс. Повторите вход.');
+            return;
+          }
+        } catch {
+          showFormError('Разрешите браузеру сохранять данные сайта и повторите вход.');
+          return;
+        }
+        status.textContent = 'Вход выполнен. Открываем чаты…';
+        window.location.assign('chats.html');
+      }
+
+      form.addEventListener('submit', signIn);
+      form.addEventListener('input', clearFeedback);
+      reveal.addEventListener('click', () => setPasswordVisibility(password.type === 'password'));
+      document.getElementById('fill-demo').addEventListener('click', () => {
+        clearFeedback();
+        nick.value = document.getElementById('demo-account').value;
+        password.value = 'kvak';
+        setPasswordVisibility(false);
+        status.textContent = 'Поля заполнены для ' + nick.value;
+        enter.focus();
+      });
+    })();
+  </script>
+</body>
+</html>
