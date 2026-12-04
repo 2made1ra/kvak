@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 128" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <linearGradient id="steel" x2=".78" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f8fbff"/><stop offset=".48" stop-color="#dce5f3"/><stop offset="1" stop-color="#a0b5d1"/></linearGradient>
+          <linearGradient id="deep" x2=".3" y2="1"><stop stop-color="#b1c3de"/><stop offset="1" stop-color="#6783a5"/></linearGradient>
+          <pattern id="etch" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 2.5h3" stroke="#2d5076" opacity=".12" stroke-width=".6"/></pattern>
+          <path id="back-bubble" d="M246 27h68l10 10v38l-9 9h-41l-18 13V84h-12l-8-8V37z"/>
+          <path id="front-bubble" d="M290 49h66l10 10v33l-9 9h-9v13l-18-13h-40l-10-10V59z"/>
+        </defs>
+        <g fill="none" stroke="#a1d6d2" opacity=".52" stroke-width="1.1">
+          <path d="M1 23h57l16 16h41l15-15h51l22 22h42M26 3h54l14 14h49l12-12h78m-167 119 27-27h53l27-27h42l12-12h20M0 108h52l29-29h39l18-18h60l10-10h27"/>
+          <path d="M10 116h45l31-31h36l18-18h60m-67 65 28-28h28l19-19h27m-84 48 21-21h22l19-19h28M326 18h26l15 15h37l16 16h24m-112-38h24l16 16h34l17 17h25m-67 35h22l13-13h29m-70 25h34l11-11h23m-97 38h30l14-14h53"/>
+          <g fill="#286577"><circle cx="26" cy="3" r="2.5"/><circle cx="233" cy="5" r="2.5"/><circle cx="326" cy="18" r="2.5"/><circle cx="332" cy="11" r="2.5"/><circle cx="381" cy="79" r="2.5"/><circle cx="375" cy="91" r="2.5"/><circle cx="200" cy="67" r="2.5"/><circle cx="235" cy="85" r="2.5"/><circle cx="241" cy="93" r="2.5"/><circle cx="66" cy="124" r="2.5"/></g>
+        </g>
+        <g fill="#bce2e4" opacity=".38"><path d="M148 39h10v2h-10zm4-4h2v10h-2zm234-26h10v2h-10zm4-4h2v10h-2zM66 58h6v1h-6zm2.5-2.5h1v6h-1z"/></g>
+        <g transform="translate(-6 -7) rotate(-8 298 65)">
+          <use href="#back-bubble" transform="translate(4 6)" fill="#103b51" stroke="#163d50" stroke-width="3"/>
+          <use href="#back-bubble" fill="url(#deep)" stroke="#28496a" stroke-width="2.5"/>
+          <path d="m238 38 9-9h66l7 7" fill="none" stroke="#eff6ff" stroke-width="2"/>
+          <g stroke="#7791ae" stroke-width="5"><path d="M250 46h47m-47 9h27m-27 9h19"/></g>
+          <g stroke="#e4efff" stroke-width="2"><path d="M250 45h47m-47 9h27m-27 9h19"/></g>
+        </g>
+        <g transform="rotate(7 324 75)">
+          <use href="#front-bubble" transform="translate(4 5)" fill="#24425b" stroke="#18384e" stroke-width="3"/>
+          <use href="#front-bubble" fill="url(#steel)" stroke="#324d69" stroke-width="2.5"/>
+          <use href="#front-bubble" fill="url(#etch)"/>
+          <path d="m283 60 8-8h63l8 8" fill="none" stroke="#fff" stroke-width="2.5"/>
+          <path d="M291 97h40l13 10v-8h11l7-8" fill="none" stroke="#8799b2" stroke-width="2"/>
+          <g fill="#fff" transform="translate(0 2)"><path d="M299 70h9v9h-9zm19 0h9v9h-9zm19 0h9v9h-9z"/></g>
+          <path fill="#435c78" d="M299 70h9v9h-9zm19 0h9v9h-9zm19 0h9v9h-9z"/>
+        </g>
+      </svg>

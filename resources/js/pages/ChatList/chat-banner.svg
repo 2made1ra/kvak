@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2=".84" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fcffff"/><stop offset=".31" stop-color="#e1eafb"/><stop offset=".53" stop-color="#c8d4ee"/><stop offset=".76" stop-color="#9aafcc"/><stop offset="1" stop-color="#e5edfb"/></linearGradient>
+    <linearGradient id="side" x2=".16" y2="1"><stop stop-color="#bacbe7"/><stop offset=".4" stop-color="#687fac"/><stop offset="1" stop-color="#3b4a76"/></linearGradient>
+    <linearGradient id="purple" x2=".6" y2="1"><stop stop-color="#e2dcff"/><stop offset=".35" stop-color="#b1afe3"/><stop offset="1" stop-color="#747aab"/></linearGradient>
+    <linearGradient id="well" x2=".2" y2="1"><stop stop-color="#263551"/><stop offset=".45" stop-color="#40516f"/><stop offset="1" stop-color="#8094b2"/></linearGradient>
+    <pattern id="brushed" width="6" height="4" patternUnits="userSpaceOnUse"><path d="M0 .5h6" stroke="#fff" opacity=".22" stroke-width=".6"/><path d="M0 2h6" stroke="#37486d" opacity=".14" stroke-width=".4"/></pattern>
+    <pattern id="speckles" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#c6dcf3" opacity=".46"/></pattern>
+    <path id="front-bubble" d="M16 0h92l12 12v53l-12 12H55L29 97V77H12L0 65V16z"/>
+    <path id="back-bubble" d="M11 0h79l11 10v44L91 65H74v16L53 65H11L0 54V11z"/>
+    <g id="key"><rect x="0" y="0" width="16" height="19" rx="3" fill="#7185a4"/><rect x="0" y="0" width="15" height="16" rx="2" fill="url(#well)" stroke="#485775" stroke-width="1.4"/><path d="M2 2.5h11" stroke="#a1afc6" stroke-width="1"/><path d="M2 18h12" stroke="#f2f9ff" stroke-width="1.6"/></g>
+  </defs>
+  <path d="M0 151h45l19-19h42m160-99h35l18-18h41M0 67h35l15-15h27M263 140h41l14 14h42" fill="none" stroke="#c6d6f3" opacity=".4"/>
+  <g stroke="#c1d7f5" opacity=".4" fill="none"><ellipse cx="195" cy="96" rx="125" ry="71" transform="rotate(-19 195 96)"/><ellipse cx="195" cy="96" rx="136" ry="77" stroke-dasharray="2 5" transform="rotate(-19 195 96)"/><path d="M67 92h14m-7-7v14m231-51h10m-5-5v10m-9 99h12m-6-6v12"/></g>
+  <path d="M280 0h80v37h-80zM3 131h54v49H3z" fill="url(#speckles)" opacity=".32"/>
+  <g transform="translate(206 41) matrix(1 -.15 .18 .95 0 0)">
+    <use xlink:href="#back-bubble" transform="translate(6 8)" fill="#273652" stroke="#24314b" stroke-width="2"/>
+    <use xlink:href="#back-bubble" transform="translate(3 4)" fill="#697396" stroke="#55617e" stroke-width="3"/>
+    <use xlink:href="#back-bubble" fill="url(#purple)" stroke="#dfe2ff" stroke-width="2.5"/><use xlink:href="#back-bubble" fill="url(#brushed)"/>
+    <path d="M20 21h60m-60 11h47" stroke="#687097" stroke-width="5"/><path d="M20 24h60m-60 11h47" stroke="#d6d6ef" stroke-width="1.6"/>
+  </g>
+  <g transform="translate(77 59) matrix(1.10 -.24 .14 .90 0 0)">
+    <use xlink:href="#front-bubble" transform="translate(8 12)" fill="#2b3958" stroke="#2a3856" stroke-width="2.5"/>
+    <use xlink:href="#front-bubble" transform="translate(6 9)" fill="#566989" stroke="#445775" stroke-width="3"/>
+    <use xlink:href="#front-bubble" transform="translate(3 5)" fill="url(#side)" stroke="#8493ad" stroke-width="3"/>
+    <use xlink:href="#front-bubble" fill="url(#steel)" stroke="#e7f2ff" stroke-width="2.8"/>
+    <use xlink:href="#front-bubble" fill="url(#brushed)"/>
+    <path d="M4 59V17L18 4h86" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <path d="M117 17v46l-11 11H54L32 90" fill="none" stroke="#8799b6" stroke-width="2.5"/>
+    <use xlink:href="#key" x="24" y="29"/><use xlink:href="#key" x="51" y="29"/><use xlink:href="#key" x="78" y="29"/>
+  </g>
+</svg>

@@ -1,0 +1,247 @@
+@import 'tailwindcss' source(none);
+@source '../js';
+
+:root {
+    color-scheme: light;
+    --kvak-carbon: #21242e;
+    --kvak-line: #5a5f8c;
+    --kvak-shine: #e4ecff;
+    --kvak-seam: #3d4f97;
+    --kvak-signal: #f68d1f;
+    --kvak-nav: #ffc466;
+    --kvak-face: Arial, Helvetica, sans-serif;
+    --kvak-display: 'Arial Black', Arial, Helvetica, sans-serif;
+    --kvak-mono: 'Courier New', monospace;
+    --kvak-brush: repeating-linear-gradient(0deg, #ffffff12 0 1px, transparent 1px 3px, #3544770b 3px 4px);
+    --kvak-cut: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+body {
+    min-height: 100vh;
+    color: var(--kvak-carbon);
+    background: repeating-linear-gradient(135deg, #ffffff25 0 1px, transparent 1px 4px), #d5d9e4;
+    font: 14px/1.45 var(--kvak-face);
+}
+
+:focus-visible {
+    outline: 3px solid #243f92;
+    outline-offset: 3px;
+}
+
+.shell {
+    width: calc(100% - 32px);
+    max-width: 828px;
+    margin: clamp(24px, 7vh, 72px) auto 48px;
+    padding: 2px;
+    background: #43506d;
+    clip-path: var(--kvak-cut);
+}
+
+.shell-faceplate {
+    min-width: 0;
+    padding: 8px;
+    background: var(--kvak-brush), linear-gradient(100deg, #91a3cd, #bcc9e4 43%, #8a9ac0);
+    box-shadow: inset 1px 1px var(--kvak-shine), inset -1px -1px var(--kvak-line);
+    clip-path: var(--kvak-cut);
+}
+
+.shell-carbon {
+    background-color: var(--kvak-carbon);
+    background-image:
+        radial-gradient(circle, #0e1119 0 .8px, transparent 1.1px),
+        radial-gradient(circle, #52607980 0 .85px, transparent 1.15px),
+        linear-gradient(178deg, #373e4d, var(--kvak-carbon) 65%);
+    background-size: 4px 4px, 4px 4px, 100% 100%;
+    background-position: 0 0, 0 1px, 0 0;
+}
+
+.shell-masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    min-height: 72px;
+    padding: 8px 24px 8px 16px;
+    border: 1px solid #22293b;
+    box-shadow: inset 0 1px #647188, inset 0 -2px #131823;
+}
+
+.shell-masthead :focus-visible {
+    outline-color: var(--kvak-nav);
+}
+
+.shell-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+}
+
+.shell-brand img {
+    display: block;
+    border-radius: 10px;
+}
+
+.shell-brand span {
+    padding: 0 5px 5px 0;
+    font: italic 900 38px/.95 var(--kvak-display);
+    letter-spacing: -2.8px;
+    text-shadow: 2px 2px #0b1020;
+}
+
+.shell-content {
+    padding: 16px 8px;
+}
+
+.shell-banner-edge {
+    padding: 2px;
+    background: #505d87;
+    clip-path: var(--kvak-cut);
+}
+
+.shell-banner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 42%;
+    align-items: center;
+    min-height: 184px;
+    clip-path: var(--kvak-cut);
+    background-color: #acace7;
+    background-image:
+        linear-gradient(90deg, #d8e1f6e6, #ccd2f166 44%, #8a9aca26 75%),
+        linear-gradient(#f0f4ff54 1px, transparent 1px),
+        linear-gradient(90deg, #f0f4ff54 1px, transparent 1px),
+        linear-gradient(#727fa34a 1px, transparent 1px),
+        linear-gradient(90deg, #727fa34a 1px, transparent 1px),
+        linear-gradient(125deg, #d5def5, #99a7d4);
+    background-size: auto, 16px 16px, 16px 16px, 80px 80px, 80px 80px, auto;
+    box-shadow: inset 1px 1px #e8efff, inset -1px -1px #7483ab;
+}
+
+.shell-banner::after {
+    content: '';
+    position: absolute;
+    bottom: 8px;
+    left: 32px;
+    width: 64px;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, #52658e 0 2px, transparent 2px 4px);
+    opacity: .65;
+}
+
+.shell-banner-copy {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    padding: 24px 8px 24px 32px;
+}
+
+.shell-banner h1 {
+    color: #fff;
+    font: italic 900 clamp(40px, 7vw, 60px)/1 var(--kvak-display);
+    letter-spacing: -.055em;
+    -webkit-text-stroke: 2px #2c3454;
+    paint-order: stroke fill;
+    text-shadow: 1px 1px #303a5a, 2px 2px #303a5a, 3px 3px #303a5a, 4px 4px #303a5a;
+}
+
+.shell-banner p {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.shell-banner-art {
+    display: block;
+    justify-self: center;
+    width: min(100%, 288px);
+    height: auto;
+}
+
+.shell-banner-error {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.shell-banner-error a {
+    justify-self: start;
+    color: var(--kvak-seam);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.shell-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 6px 16px;
+    color: #d2dded;
+    border: 1px solid #202735;
+    box-shadow: inset 0 1px #59687d;
+    font-size: 12px;
+}
+
+.shell-status-light {
+    width: 8px;
+    height: 8px;
+    border: 1px solid #b6691e;
+    border-radius: 50%;
+    background: var(--kvak-signal);
+    box-shadow: inset 0 1px #ffcf87;
+}
+
+@media (max-width: 700px) {
+    .shell {
+        width: calc(100% - 16px);
+        margin-block: 16px 32px;
+    }
+
+    .shell-banner-copy {
+        padding-left: 24px;
+    }
+}
+
+@media (max-width: 520px) {
+    .shell {
+        width: calc(100% - 8px);
+        margin-block: 8px 24px;
+    }
+
+    .shell-masthead {
+        min-height: 64px;
+        padding: 8px;
+    }
+
+    .shell-brand span {
+        font-size: 30px;
+    }
+
+    .shell-content {
+        padding: 8px 0;
+    }
+
+    .shell-banner {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shell-banner::after {
+        left: 16px;
+    }
+
+    .shell-banner-copy {
+        gap: 8px;
+        padding: 16px;
+    }
+
+    .shell-banner-art {
+        justify-self: end;
+        width: min(72%, 224px);
+        margin: 0 8px 8px;
+    }
+
+    .shell-status {
+        padding-inline: 12px;
+    }
+}

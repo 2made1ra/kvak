@@ -1,3 +1,9 @@
 .DS_Store
 /.cache/openspec/
 /.cache/backlog/
+/.env
+/bin/
+/node_modules/
+/public/build/
+/public/hot
+/storage/
