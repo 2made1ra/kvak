@@ -11,12 +11,14 @@ interface CredentialsProps {
     initialHandle?: string;
 }
 
+const showDemoAccess = import.meta.env.VITE_ENABLE_DEMO_ACCESS !== 'false';
+
 export default function Credentials({ registration = false, initialHandle = '' }: CredentialsProps) {
     const { csrf_token: csrfToken } = usePage<{ csrf_token: string }>().props;
     const { session, status } = useSession();
     const [handle, setHandle] = useState(initialHandle);
     const [password, setPassword] = useState('');
-    const [demoHandle, setDemoHandle] = useState<string>(demoAccounts[0].handle);
+    const [demoHandle, setDemoHandle] = useState<string>(() => showDemoAccess ? demoAccounts[0].handle : '');
     const [visible, setVisible] = useState(false);
     const [pending, setPending] = useState(false);
     const [created, setCreated] = useState('');
@@ -79,6 +81,7 @@ export default function Credentials({ registration = false, initialHandle = '' }
 
     const heading = registration ? 'Регистрация' : 'Вход';
     const submitLabel = registration ? 'Создать аккаунт' : 'Войти';
+    const asideHeading = showDemoAccess ? 'Демодоступ' : 'Нет аккаунта?';
     return (
         <>
             <div className="shell-banner-edge">
@@ -130,7 +133,7 @@ export default function Credentials({ registration = false, initialHandle = '' }
                         </form>
                     </section>
                     <aside className="account-panel">
-                        <h2>{registration ? 'Правила ника' : 'Демодоступ'}</h2>
+                        <h2>{registration ? 'Правила ника' : asideHeading}</h2>
                         <div className="account-panel-content">
                             {registration ? (
                                 <>
@@ -140,24 +143,28 @@ export default function Credentials({ registration = false, initialHandle = '' }
                                 </>
                             ) : (
                                 <>
-                                    <div className="account-form account-demo-form">
-                                        <label htmlFor="demo-account">Демоаккаунт</label>
-                                        <select id="demo-account" value={demoHandle} onChange={(event) => setDemoHandle(event.target.value)}>
-                                            {demoAccounts.map((account) => (
-                                                <option key={account.handle} value={account.handle}>{account.name} · {account.handle}</option>
-                                            ))}
-                                        </select>
-                                        <button type="button" className="account-button account-secondary" disabled={pending}
-                                            onClick={() => {
-                                                setHandle(demoHandle);
-                                                setPassword(demoPassword);
-                                                setVisible(false);
-                                                setError(null);
-                                            }}>
-                                            Подставить данные
-                                        </button>
-                                    </div>
-                                    <a href={profilePath('@mira')} target="_blank" rel="noopener">Открыть профиль @mira в новой вкладке</a>
+                                    {showDemoAccess && (
+                                        <>
+                                            <div className="account-form account-demo-form">
+                                                <label htmlFor="demo-account">Демоаккаунт</label>
+                                                <select id="demo-account" value={demoHandle} onChange={(event) => setDemoHandle(event.target.value)}>
+                                                    {demoAccounts.map((account) => (
+                                                        <option key={account.handle} value={account.handle}>{account.name} · {account.handle}</option>
+                                                    ))}
+                                                </select>
+                                                <button type="button" className="account-button account-secondary" disabled={pending}
+                                                    onClick={() => {
+                                                        setHandle(demoHandle);
+                                                        setPassword(demoPassword);
+                                                        setVisible(false);
+                                                        setError(null);
+                                                    }}>
+                                                    Подставить данные
+                                                </button>
+                                            </div>
+                                            <a href={profilePath('@mira')} target="_blank" rel="noopener">Открыть профиль @mira в новой вкладке</a>
+                                        </>
+                                    )}
                                     <Link href="/register">Создать аккаунт</Link>
                                 </>
                             )}

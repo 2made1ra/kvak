@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { randomUUID } from '../uuid';
 
 export interface Session {
     handle: string;
@@ -46,7 +47,7 @@ function notifyTabs() {
         return;
     }
     try {
-        window.localStorage.setItem(changeKey, crypto.randomUUID());
+        window.localStorage.setItem(changeKey, randomUUID());
     } catch {
         // Focus and restored-page checks still validate the session.
     }

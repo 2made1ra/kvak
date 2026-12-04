@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { apiRequest, ApiError } from '../../account/api';
 import { getSessionSnapshot, type Session } from '../../account/session';
 import type { SessionSignals } from '../../realtime/session';
+import { randomUUID } from '../../uuid';
 import { compareSeq, type EarlierPage, type LatestPage, type Message, type NewerPage } from './contract';
 
 interface PendingSend {
@@ -227,7 +228,7 @@ export function useHistory(
         markDisplayed,
         send(body: string) {
             if (!body || history.access !== 'open' || !currentSession()) return false;
-            void submit(crypto.randomUUID(), body);
+            void submit(randomUUID(), body);
             return true;
         },
         retry(operationId: string) {
