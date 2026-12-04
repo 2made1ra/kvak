@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7a8aba">
+<title>Поиск · квак</title>
+<style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  /* containers */
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  /* stacked information: each piece is its own line — never sibling inline spans */
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  /* media keeps its intrinsic ratio by default; never a distorted or cropped
+     cover by accident. height:auto lets the ratio win over an <img height="…">
+     attribute. Cropping to a uniform box is an explicit opt-in: set --od-ratio
+     AND add .od-media-cover together (per the core rule, only where a crop is
+     deliberate — tile thumbs, decorative fills — never on full-frame content). */
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  /* data text only — authored copy is rewritten to its budget instead */
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }   /* block-level reservation for a shared baseline */
+  .od-nowrap  { white-space: nowrap; }           /* 数字+单位 · 价格+起 · 日期+星期 */
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; } /* CJK labels break at spaces / <wbr> first */
+
+  /* screen skeleton (optional): bars take their own space, the middle scrolls — no padding guessed for chrome */
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  /* horizontal rail: the next item peeks at the edge; trailing room survives overflow */
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+:root {
+  color-scheme: light;
+  --carbon: #21242e;
+  --gold: #e48600;
+  --orange: #f68d1f;
+  --amber: #ecab37;
+  --sky: #9fbee7;
+  --ice: #c0d5e6;
+  --plate: #7a8aba;
+  --raised: #8ba1d4;
+  --indigo: #3d4f97;
+  --seam: #5a5f8c;
+  --platinum: #dedede;
+  --paper: #f2f3f5;
+  --white: #fff;
+  --teal: #206479;
+  --dark: #111825;
+  --shine: #eaf3ff;
+  --edge: #445375;
+  --metal: repeating-linear-gradient(0deg, #ffffff0d 0 1px, #34405a0c 1px 2px, transparent 2px 4px), linear-gradient(110deg,#a8b8d9,#8698c0 48%,#a1b2d3);
+  --carbon-grille: radial-gradient(ellipse at center, #555a67 0 .6px,transparent 1px) 0 0 / 4px 4px, linear-gradient(#323744,#1c202a);
+  --bevel: inset 1px 1px 0 var(--shine), inset -1px -1px 0 var(--seam);
+  --legend: 700 11px/1.25 Arial, Helvetica, sans-serif;
+  --display: "Arial Black", "Arial", Helvetica, sans-serif;
+  --mono: "Courier New", monospace;
+  --s: 8px;
+  --pad: 16px;
+  --space: 24px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { min-height: 100%; background-color: #c0c8d5; }
+body {
+  min-height: 100vh; margin: 0; padding: clamp(24px,6vh,64px) 16px 48px;
+  color: var(--carbon); font: 14px/1.4 Arial, Helvetica, sans-serif;
+  background: radial-gradient(circle,#687a941f .7px,transparent .95px) 0 0 / 4px 4px,
+              linear-gradient(#d8dfe7 0%,#c0c9d8 56%,#b2bed0);
+}
+button, input { font: inherit; color: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 3px solid #183d91; outline-offset: 2px;
+}
+h1,h2,h3,p { margin: 0; }
+.symbols { position: absolute; width: 0; height: 0; pointer-events: none; }
+.sr-only { position: absolute; height: 1px; width: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.faceplate {
+  width: min(828px,100%); margin: 0 auto; padding: 5px;
+  border: 1px solid #39465e; border-radius: 10px 10px 12px 12px;
+  background: var(--metal); box-shadow: inset 1px 1px 0 #f5f9ff,inset -2px -2px 0 #616e8b, 0 3px 0 #68768d,0 6px 0 #53647a2b;
+}
+.masthead {
+  min-height: 72px; padding: 8px 20px; display: flex; align-items: center; justify-content: space-between; gap: var(--pad);
+  border: 1px solid var(--dark); border-radius: 5px 5px 0 0;
+  background: var(--carbon-grille); box-shadow: inset 0 1px 0 #747b87,inset 0 -2px 0 #111825;
+}
+.brand { display: inline-flex; align-items: center; gap: 12px; }
+.brand img { display: block; width: 48px; height: auto; border-radius: 7px; }
+.wordmark { color: var(--white); font: italic 900 40px/.92 var(--display); letter-spacing: -2.5px; text-shadow: 2px 2px 0 #080b13; }
+.nav { display: flex; align-items: center; }
+.nav a {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-height: 36px; padding: 0 18px; font: 700 13px/1 Arial,sans-serif; text-transform: uppercase;
+  letter-spacing: .5px; color: #ffac3e; text-shadow: 0 1px 0 #000;
+}
+.nav a + a { border-left: 1px solid #4b5261; }
+.nav a[aria-current] { background: #131823; color: #ffb852; box-shadow: inset 0 1px 0 #080c13,inset 0 -2px 0 var(--gold); }
+.nav a[aria-current]::before { content: ""; width: 0; height: 0; border-block: 4px solid transparent; border-left: 5px solid var(--orange); margin-right: 7px; }
+.masthead a:focus-visible, .quick-row:focus-visible { outline-color: #ffca70; outline-offset: -3px; }
+.subnav {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s); padding: 0 var(--pad); min-height: 32px;
+  background: linear-gradient(#c7daef,var(--sky)); border: 1px solid var(--edge); border-top: 0; box-shadow: var(--bevel);
+  font: 700 11px/1.3 Arial,sans-serif;
+}
+.crumbs,.account { display: flex; align-items: center; gap: var(--s); min-width: 0; }
+.crumbs { color: #334464; }
+.crumbs .od-icon { --od-icon-size: 12px; color: var(--indigo); }
+.crumbs strong { color: var(--carbon); }
+.account { max-width: 50%; padding: 4px 8px; }
+.account .od-icon { --od-icon-size: 13px; }
+.account .handle { font: bold 12px/1.25 var(--mono); }
+.workbench { padding: var(--pad); }
+.hero-shell {
+  --cut: polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
+  clip-path: var(--cut); padding: 3px; background: linear-gradient(145deg,#eef5ff,#627894 34%,#26374f 68%,#dce7f7);
+}
+.hero {
+  position: relative; isolation: isolate; display: flex; align-items: center; min-height: 171px;
+  overflow: hidden; clip-path: var(--cut); padding: 24px 32px 24px 40px; gap: var(--s);
+  background: radial-gradient(ellipse at 78% 46%,#6daeb7 0%,#398090 33%,transparent 63%),linear-gradient(102deg,#123c4b 0%,#206479 50%,#277085 100%);
+  color: var(--white); border: 1px solid #102f3c;
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(0deg,#09293627 0 1px,transparent 1px 3px),
+  linear-gradient(90deg,#b4f0ec12 1px,transparent 1px) 0 0/16px 16px,linear-gradient(#b4f0ec12 1px,transparent 1px) 0 0/16px 16px;
+}
+.board { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; color: #a4d2d1; pointer-events: none; }
+.hero-copy { flex: 1; min-width: 0; padding-block: 4px; }
+.hero h1 { width: fit-content; font: italic 900 clamp(44px,7vw,64px)/1 var(--display); letter-spacing: -3px;
+  -webkit-text-stroke: 4px #142d3b; paint-order: stroke fill; text-shadow: 4px 5px 0 #112e3d; }
+.hero p { margin-top: 12px; font-weight: 700; font-size: 15px; color: #f0fcff; text-shadow: 1px 1px 0 #14475a; }
+.scope-art { display: block; width: 160px; height: 144px; flex: none; margin: -12px 6% -12px 0; overflow: visible; }
+.deck { display: grid; grid-template-columns: minmax(0,2.1fr) minmax(0,1fr); gap: 12px; margin-top: 16px; align-items: stretch; }
+.main-column { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.module { border: 1px solid var(--edge); border-radius: 3px; background: var(--platinum); box-shadow: var(--bevel),0 1px 0 #cad5e9; min-width: 0; }
+.module-bar {
+  display: flex; gap: var(--s); align-items: center; justify-content: space-between; min-height: 32px; padding: 4px 12px;
+  border-bottom: 1px solid var(--edge); background: linear-gradient(#b0bfdf,#92a5ce 52%,#899cc4 53%,#9bacce);
+  box-shadow: inset 0 1px 0 #dee8f7; border-radius: 2px 2px 0 0;
+}
+.module-bar h2 { font: var(--legend); letter-spacing: .7px; text-transform: uppercase; }
+.bar-grip { display: block; width: 26px; height: 8px; background: repeating-linear-gradient(90deg,#5b6d8e 0 1px,#d3dff2 1px 2px,transparent 2px 4px); }
+.search-body { padding: var(--pad); background: linear-gradient(#f0f0f2,#dcdfe5); }
+.field-label { display: block; width: fit-content; margin-bottom: var(--s); font-size: 13px; font-weight: 700; }
+.query-row { display: flex; align-items: stretch; gap: var(--s); }
+.input-shell { display: flex; align-items: center; min-width: 0; flex: 1;
+  height: 40px; background: var(--white); padding-left: 12px; gap: 8px; border: 1px solid #506080; border-radius: 2px;
+  box-shadow: inset 1px 2px 0 #c0c7d5,1px 1px 0 #fff; }
+.input-shell .od-icon { --od-icon-size: 16px; color: #53647d; }
+.input-shell:focus-within { outline: 2px solid #2557a5; outline-offset: 1px; }
+input { display: block; width: 100%; min-width: 0; height: 100%; padding: 0 6px 0 0; border: 0; background: transparent; font: 700 16px/1.3 var(--mono); }
+input:focus-visible { outline: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 32px; padding: 5px 12px; border: 1px solid var(--edge); border-radius: 2px;
+  font: var(--legend); letter-spacing: .3px; box-shadow: inset 1px 1px 0 #ffffffab,inset -1px -1px 0 #0003,1px 1px 0 #fff8; }
+.btn .od-icon { --od-icon-size: 14px; }
+.find-btn { min-width: 96px; background: linear-gradient(#ffbb65 0%,#ff9e33 49%,var(--orange) 50%,#ec8120); color: #291e10; border-color: #805126; font-size: 12px; text-transform: uppercase; }
+.find-btn .od-icon { --od-icon-size: 12px; }
+.hint { margin-top: var(--s); color: #434d61; font-size: 12px; }
+.result-count { font: 700 11px/1.3 var(--mono); background: #d0dbee; border: 1px solid #677898; padding: 0 4px; color: #26384f; }
+.result-paper { margin: 8px; background: #f4f5f7; border: 1px solid #8993a5; box-shadow: inset 1px 1px 0 #fff,0 1px 0 #fff; }
+.person { display: flex; align-items: center; gap: var(--pad); padding: 16px; }
+.avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px;
+  background-color: var(--avatar-color,#a4b9d4); background-image: repeating-linear-gradient(0deg,transparent 0 2px,#ffffff26 2px 3px);
+  border: 1px solid #56647a; box-shadow: inset 1px 1px 0 #ffffffab,inset -1px -1px 0 #0002; }
+.avatar svg { width: 80%; height: 80%; display: block; }
+.person h3 { font: 800 22px/1.15 Arial,sans-serif; overflow-wrap: anywhere; }
+.person-handle { margin-top: 4px; color: #42516b; font: bold 13px/1.3 var(--mono); overflow-wrap: anywhere; }
+.person-about { margin-top: var(--s); font-size: 13px; overflow-wrap: anywhere; white-space: pre-line; }
+.person-actions { display: flex; gap: var(--s); flex-wrap: wrap; padding: 8px 12px; background: #e0e4ea; border-top: 1px dotted #909bb0; }
+.profile-btn { background: linear-gradient(#ffe0a1,#efb34a); color: #392b17; border-color: #8d703b; }
+.message-btn { background: linear-gradient(#455060,#252d3a); color: #fff; border-color: #283445; }
+.feedback { min-height: 137px; padding: 20px 16px; display: flex; align-items: center; gap: 12px; }
+.feedback .od-icon { --od-icon-size: 32px; color: var(--indigo); }
+.feedback h3 { font-size: 16px; }
+.feedback p { margin-top: 4px; color: #454f65; font-size: 13px; overflow-wrap: anywhere; }
+.rail { display: flex; flex-direction: column; background: #a2b3d3; }
+.quick-list { display: grid; gap: 4px; padding: var(--s); background: repeating-linear-gradient(0deg,transparent 0 2px,#fff1 2px 3px); }
+.quick-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 39px; padding: 4px 10px 4px 6px;
+  border: 1px solid #232c3d; border-radius: 2px; box-shadow: inset 1px 1px 0 #718093,inset -1px -1px 0 #151b26,0 1px 0 #d4dffa;
+  background: linear-gradient(105deg,#3b4557,#2c3545); color: #f1f4f9; text-align: left; }
+.quick-row .avatar { width: 28px; height: 28px; border-color: #182438; }
+.quick-row .od-icon { --od-icon-size: 12px; margin-left: auto; color: #d1ddf0; }
+.quick-handle { font: 700 14px/1.2 var(--mono); }
+.quick-row[aria-pressed="true"] { background: linear-gradient(105deg,#202a3b,#1c2737); }
+.quick-row[aria-pressed="true"] .od-icon { color: var(--amber); }
+.quick-row[aria-pressed="true"] .quick-handle { text-decoration: underline; text-decoration-color: var(--amber); text-underline-offset: 4px; }
+.case-note { flex: 1; display: flex; align-items: center; gap: 10px; margin: 0 var(--s) var(--s); padding: 12px 10px; border: 1px solid #7585a3; background: #d6dfed; box-shadow: inset 1px 1px 0 #eff6ff; }
+.case-key { flex: none; display: grid; place-items: center; width: 32px; height: 28px; border: 1px solid #7c8aa1; border-radius: 2px; background: linear-gradient(#f2f5fa,#b1c0d7);
+  box-shadow: inset 1px 1px 0 #fff,0 2px 0 #8190a8; font: bold 15px/1 var(--mono); }
+.case-note h3 { font-size: 12px; line-height: 1.2; }
+.case-note p { margin-top: 4px; font-size: 11px; color: #37435a; }
+.chrome-foot { min-height: 30px; padding: 4px 12px; display: flex; align-items: center; gap: var(--s); border: 1px solid #222a38; border-radius: 0 0 6px 6px; box-shadow: inset 0 1px 0 #697384; background: var(--carbon-grille); color: #d0dded; }
+.connection { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+.led { width: 8px; height: 8px; display: inline-block; background: #a5d795; border: 1px solid #17251d; box-shadow: inset 1px 1px 0 #dcf2cc; }
+.vents { margin-left: auto; width: 76px; height: 10px; transform: skewX(-25deg); background: repeating-linear-gradient(90deg,#0d141f 0 3px,#555d6c 3px 4px,transparent 4px 8px); }
+.screw { flex: none; width: 9px; height: 9px; border: 1px solid #161d2a; border-radius: 50%; background: linear-gradient(135deg,#929dac,#687283 43%,#1c2735 44% 55%,#8d98a7 56%,#465365); }
+@media (hover:hover) {
+  .nav a:hover { color: #ffce79; background-color: #151c29; }
+  .account:hover,.crumbs a:hover { text-decoration: underline; }
+  .btn:hover { filter: brightness(1.07); }
+  .quick-row:hover { background: #182236; }
+}
+.btn:active,.quick-row:active { box-shadow: inset 1px 2px 0 #0005; }
+@media (max-width:700px) {
+  body { padding: 16px 8px 32px; }
+  .deck { grid-template-columns: minmax(0,1fr); }
+  .hero { padding-inline: 24px; }
+  .scope-art { margin-right: 0; }
+  .nav a { padding-inline: 12px; }
+  .rail .quick-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .quick-row,.btn,.nav a { min-height: 44px; }
+  .case-note { min-height: 56px; }
+  .input-shell { height: 44px; }
+}
+@media (max-width:480px) {
+  body { padding: 8px 4px 24px; }
+  .faceplate { padding: 3px; }
+  .masthead { flex-wrap: wrap; gap: 8px; padding: 12px 8px 0; }
+  .brand { margin-left: 4px; }
+  .wordmark { font-size: 35px; }
+  .nav { width: 100%; }
+  .nav a { flex: 1; }
+  .subnav { min-height: 36px; padding-inline: 8px; }
+  .workbench { padding: 8px; }
+  .hero { padding: 24px 16px; min-height: 136px; }
+  .hero h1 { font-size: 46px; }
+  .hero p { font-size: 13px; line-height: 1.3; }
+  .scope-art { width: clamp(76px,23vw,110px); height: auto; }
+  .deck { margin-top: 8px; gap: 8px; }
+  .main-column { gap: 8px; }
+  .search-body { padding: 12px; }
+  .find-btn { min-width: 80px; }
+  .person { padding: 12px; }
+  .account { min-height: 44px; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior: auto !important; } }
+
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-chat" viewBox="0 0 16 16"><path d="M2 3h12v8H7l-4 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 6h6M5 8h4" stroke="currentColor"/></symbol>
+<symbol id="i-user" viewBox="0 0 16 16"><circle cx="8" cy="4.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 14v-1.8a5.5 4.7 0 0 1 11 0V14z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="i-search" viewBox="0 0 16 16"><circle cx="6.4" cy="6.4" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10 10 4.8 4.8" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 16 16"><path d="m5 2 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol id="i-go" viewBox="0 0 16 16"><path d="m4 2 8 6-8 6z" fill="currentColor"/></symbol><symbol id="pet-duck" viewBox="0 0 20 18"><path fill="#252e3d" d="M8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM5 4h1v1h-1zM15 4h1v1h-1zM5 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM5 6h1v1h-1zM12 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM5 7h1v1h-1zM13 7h1v1h-1zM17 7h1v1h-1zM5 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM14 11h1v1h-1zM3 12h1v1h-1zM14 12h1v1h-1zM3 13h1v1h-1zM14 13h1v1h-1zM4 14h1v1h-1zM13 14h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1z"/><path fill="#fff6d2" d="M8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM6 5h1v1h-1z"/><path fill="#ffd365" d="M8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1z"/><path fill="#e38a4f" d="M14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1z"/><path fill="#da9e4f" d="M6 8h1v1h-1zM7 9h1v1h-1zM8 12h1v1h-1zM4 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1z"/></symbol>
+<symbol id="pet-cat" viewBox="0 0 20 18"><path fill="#303145" d="M3 2h1v1h-1zM4 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM3 5h1v1h-1zM16 5h1v1h-1zM3 6h1v1h-1zM16 6h1v1h-1zM2 7h1v1h-1zM17 7h1v1h-1zM2 8h1v1h-1zM17 8h1v1h-1zM2 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM17 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM17 10h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM2 12h1v1h-1zM9 12h1v1h-1zM17 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM4 14h1v1h-1zM15 14h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1z"/><path fill="#cccdf2" d="M4 3h1v1h-1zM15 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM3 8h1v1h-1z"/><path fill="#e6adbc" d="M5 4h1v1h-1zM6 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM9 11h1v1h-1z"/><path fill="#999cc9" d="M15 4h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1z"/><path fill="#747b9e" d="M9 7h1v1h-1zM11 7h1v1h-1zM4 11h1v1h-1zM15 11h1v1h-1zM11 12h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1z"/></symbol>
+<symbol id="pet-frog" viewBox="0 0 20 18"><path fill="#293c38" d="M4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM11 3h1v1h-1zM15 3h1v1h-1zM2 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM16 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM16 6h1v1h-1zM2 7h1v1h-1zM16 7h1v1h-1zM1 8h1v1h-1zM17 8h1v1h-1zM1 9h1v1h-1zM17 9h1v1h-1zM1 10h1v1h-1zM17 10h1v1h-1zM1 11h1v1h-1zM5 11h1v1h-1zM13 11h1v1h-1zM17 11h1v1h-1zM2 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM16 12h1v1h-1zM2 13h1v1h-1zM16 13h1v1h-1zM3 14h1v1h-1zM15 14h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1z"/><path fill="#aedb98" d="M4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM15 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1z"/><path fill="#fff9ea" d="M4 4h1v1h-1zM5 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM4 5h1v1h-1zM14 5h1v1h-1zM4 6h1v1h-1zM14 6h1v1h-1z"/><path fill="#8bbe87" d="M3 6h1v1h-1zM15 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1z"/><path fill="#f3baac" d="M3 10h1v1h-1zM15 10h1v1h-1z"/><path fill="#5c936c" d="M3 13h1v1h-1zM15 13h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1z"/></symbol>
+<symbol id="pet-bunny" viewBox="0 0 20 18"><path fill="#3e3447" d="M5 0h1v1h-1zM6 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM4 5h1v1h-1zM7 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM4 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM13 6h1v1h-1zM3 7h1v1h-1zM14 7h1v1h-1zM2 8h1v1h-1zM15 8h1v1h-1zM2 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM2 11h1v1h-1zM15 11h1v1h-1zM2 12h1v1h-1zM9 12h1v1h-1zM15 12h1v1h-1zM3 13h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM14 13h1v1h-1zM3 14h1v1h-1zM14 14h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM13 15h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1z"/><path fill="#fcf1e7" d="M5 1h1v1h-1zM6 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM5 5h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1z"/><path fill="#dfadb7" d="M6 2h1v1h-1zM11 2h1v1h-1zM6 3h1v1h-1zM11 3h1v1h-1zM6 4h1v1h-1zM11 4h1v1h-1zM9 11h1v1h-1z"/><path fill="#ead9d2" d="M12 2h1v1h-1zM12 3h1v1h-1zM12 4h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM14 9h1v1h-1zM14 10h1v1h-1zM14 11h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM4 13h1v1h-1zM9 13h1v1h-1zM13 13h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM12 14h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1z"/><path fill="#ccb3c0" d="M5 12h1v1h-1zM13 12h1v1h-1zM4 14h1v1h-1zM13 14h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1z"/></symbol>
+</defs></svg>
+<div class="faceplate">
+  <header>
+    <div class="masthead">
+      <a class="brand" href="chats.html" aria-label="квак — список чатов">
+        <img src="logo.png" alt="" width="48" height="48"><span class="wordmark">квак</span>
+      </a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a href="chats.html">Чаты</a><a href="search.html" aria-current="page">Поиск</a><a href="profile.html">Профиль</a>
+      </nav>
+    </div>
+    <div class="subnav">
+      <nav class="crumbs" aria-label="Путь к странице"><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-chat"/></svg><a href="chats.html">Мессенджер</a><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-chevron"/></svg><strong>Поиск</strong></nav>
+      <a class="account" id="search-account" href="index.html" aria-label="Войти"><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-user"/></svg><span class="handle od-truncate" id="session-handle">Войти</span></a>
+    </div>
+  </header>
+  <main class="workbench">
+    <div class="hero-shell"><div class="hero">
+      <svg class="board" aria-hidden="true" viewBox="0 0 784 168" preserveAspectRatio="none">
+  <defs>
+    <pattern id="vias" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#bedede"/></pattern>
+    <pattern id="ticks" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M.5 0v4" stroke="#b0d2d1" stroke-width="1"/></pattern>
+    <g id="traces" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+      <path d="M-5 26h83l12-12h56l24 24h63m-238-7h84l13-13h48l25 25h48M-4 145h99l32-32h37m-168 38h107l32-32h54"/>
+      <path d="M262 -3v12l34 34h65l17 17h38l26-26h85l31-31h63M275-3v12l28 28h61l18 18h32l27-27h83l30-30"/>
+      <path d="M224 174v-14l34-34h66l35-35h50l16-16h35m-224 99v-10l30-31h64l35-35h50l15-16h16"/>
+      <path d="M334 174v-13l21-21h79l35-35h47l26 26h25m-224 42v-9l18-18h76l34-34h43l26 26h32"/>
+      <path d="M784 20h-66l-29 29h-27m122-22h-62l-29 29h-24m115 58h-42l-20-20h-39m101 27h-45l-21-20h-32m98 52h-85l-16-16h-35"/>
+      <g fill="#2a6574"><circle cx="233" cy="38" r="3"/><circle cx="213" cy="43" r="2.3"/><circle cx="164" cy="113" r="2.5"/><circle cx="189" cy="119" r="3"/><circle cx="460" cy="75" r="3"/><circle cx="446" cy="82" r="2.5"/><circle cx="567" cy="131" r="3"/><circle cx="572" cy="138" r="2"/><circle cx="662" cy="49" r="3"/><circle cx="669" cy="56" r="2.5"/><circle cx="683" cy="94" r="3"/><circle cx="686" cy="101" r="2"/><circle cx="648" cy="137" r="3"/></g>
+    </g>
+  </defs>
+  <use href="#traces" opacity=".5"/>
+  <path d="M4 0h191v21h-88L90 38H4zM394 168l45-45h58l40 40h36v5zM732 3h49v57h-20V30h-29z" fill="url(#vias)" opacity=".4"/>
+  <g stroke="#b9dedc" fill="none" opacity=".37"><circle cx="591" cy="83" r="66" stroke-dasharray="114 7 4 8"/><circle cx="591" cy="83" r="72" stroke-dasharray="1 7"/><path d="M514 83h13m128 0h13m-77-77v15m0 125v15"/></g>
+  <path d="M15 24V13h12m729 0h12v11M15 143v11h12m729 0h12v-11" fill="none" stroke="#c0e5df" stroke-width="2" opacity=".8"/>
+  <path d="M48 155h144v4H48zm633-144h60v5h-60z" fill="url(#ticks)" opacity=".8"/>
+</svg>
+      <div class="hero-copy"><h1>Поиск</h1><p>Найдите собеседника по нику.</p></div>
+      <svg class="scope-art" aria-hidden="true" viewBox="0 0 57 51" shape-rendering="crispEdges"><defs><g id="magnifier-pixels"><path fill="#172d38" d="M20 1h1v1h-1zM21 1h1v1h-1zM22 1h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM23 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM27 3h1v1h-1zM28 3h1v1h-1zM29 3h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM31 5h1v1h-1zM32 5h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM8 8h1v1h-1zM34 8h1v1h-1zM7 9h1v1h-1zM35 9h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM35 10h1v1h-1zM36 10h1v1h-1zM6 11h1v1h-1zM36 11h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM36 12h1v1h-1zM37 12h1v1h-1zM5 13h1v1h-1zM37 13h1v1h-1zM5 14h1v1h-1zM37 14h1v1h-1zM5 15h1v1h-1zM37 15h1v1h-1zM5 16h1v1h-1zM37 16h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM37 17h1v1h-1zM38 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM37 18h1v1h-1zM38 18h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM37 19h1v1h-1zM38 19h1v1h-1zM5 20h1v1h-1zM37 20h1v1h-1zM5 21h1v1h-1zM37 21h1v1h-1zM5 22h1v1h-1zM37 22h1v1h-1zM5 23h1v1h-1zM37 23h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM36 24h1v1h-1zM37 24h1v1h-1zM6 25h1v1h-1zM36 25h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM35 26h1v1h-1zM36 26h1v1h-1zM7 27h1v1h-1zM35 27h1v1h-1zM8 28h1v1h-1zM34 28h1v1h-1zM8 29h1v1h-1zM9 29h1v1h-1zM33 29h1v1h-1zM34 29h1v1h-1zM9 30h1v1h-1zM10 30h1v1h-1zM32 30h1v1h-1zM33 30h1v1h-1zM10 31h1v1h-1zM11 31h1v1h-1zM31 31h1v1h-1zM32 31h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM13 33h1v1h-1zM14 33h1v1h-1zM15 33h1v1h-1zM27 33h1v1h-1zM28 33h1v1h-1zM29 33h1v1h-1zM15 34h1v1h-1zM16 34h1v1h-1zM17 34h1v1h-1zM18 34h1v1h-1zM19 34h1v1h-1zM20 34h1v1h-1zM21 34h1v1h-1zM22 34h1v1h-1zM23 34h1v1h-1zM24 34h1v1h-1zM25 34h1v1h-1zM26 34h1v1h-1zM27 34h1v1h-1zM20 35h1v1h-1zM21 35h1v1h-1zM22 35h1v1h-1z"/><path fill="#d8ebe9" d="M16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM23 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM28 5h1v1h-1zM29 5h1v1h-1zM30 5h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM31 7h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM7 12h1v1h-1zM6 13h1v1h-1zM7 13h1v1h-1zM6 14h1v1h-1zM6 15h1v1h-1zM6 16h1v1h-1zM6 17h1v1h-1zM6 18h1v1h-1zM6 19h1v1h-1zM6 20h1v1h-1zM6 21h1v1h-1zM6 22h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM7 24h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM8 26h1v1h-1zM8 27h1v1h-1zM9 27h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1z"/><path fill="#fffef2" d="M17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM9 11h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM8 13h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM7 17h1v1h-1zM7 18h1v1h-1zM7 19h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM8 23h1v1h-1zM8 24h1v1h-1z"/><path fill="#728e9b" d="M20 5h1v1h-1zM21 5h1v1h-1zM22 5h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM12 9h1v1h-1zM11 10h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM10 12h1v1h-1zM9 13h1v1h-1zM9 14h1v1h-1zM9 15h1v1h-1zM9 16h1v1h-1zM8 17h1v1h-1zM8 18h1v1h-1zM8 19h1v1h-1zM9 20h1v1h-1zM9 21h1v1h-1zM9 22h1v1h-1zM9 23h1v1h-1z"/><path fill="#183a48" d="M20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM23 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM28 9h1v1h-1zM29 9h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM12 11h1v1h-1zM30 11h1v1h-1zM11 12h1v1h-1zM31 12h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM10 14h1v1h-1zM32 14h1v1h-1zM10 15h1v1h-1zM32 15h1v1h-1zM10 16h1v1h-1zM32 16h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM32 17h1v1h-1zM33 17h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM32 18h1v1h-1zM33 18h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM32 19h1v1h-1zM33 19h1v1h-1zM10 20h1v1h-1zM32 20h1v1h-1zM10 21h1v1h-1zM32 21h1v1h-1zM10 22h1v1h-1zM32 22h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM31 23h1v1h-1zM32 23h1v1h-1zM11 24h1v1h-1zM31 24h1v1h-1zM12 25h1v1h-1zM30 25h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM13 27h1v1h-1zM14 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM16 29h1v1h-1zM17 29h1v1h-1zM18 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM26 29h1v1h-1zM20 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1z"/><path fill="#b8cdd3" d="M27 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM29 7h1v1h-1zM30 7h1v1h-1zM30 8h1v1h-1zM31 8h1v1h-1zM31 9h1v1h-1zM32 9h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM33 11h1v1h-1zM9 24h1v1h-1zM9 25h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM10 27h1v1h-1zM11 27h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1z"/><path fill="#d7e6e7" d="M27 7h1v1h-1zM28 7h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 9h1v1h-1zM31 10h1v1h-1zM31 11h1v1h-1zM32 11h1v1h-1zM32 12h1v1h-1zM33 13h1v1h-1zM33 14h1v1h-1zM33 15h1v1h-1zM33 16h1v1h-1zM34 17h1v1h-1zM34 18h1v1h-1zM34 19h1v1h-1zM33 20h1v1h-1zM33 21h1v1h-1zM33 22h1v1h-1zM33 23h1v1h-1zM10 24h1v1h-1zM32 24h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM31 25h1v1h-1zM32 25h1v1h-1zM11 26h1v1h-1zM31 26h1v1h-1zM12 27h1v1h-1zM30 27h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM27 29h1v1h-1zM28 29h1v1h-1zM16 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM19 30h1v1h-1zM23 30h1v1h-1zM24 30h1v1h-1zM25 30h1v1h-1zM26 30h1v1h-1zM20 31h1v1h-1zM21 31h1v1h-1zM22 31h1v1h-1z"/><path fill="#547281" d="M32 7h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM33 9h1v1h-1zM34 9h1v1h-1zM34 10h1v1h-1zM34 11h1v1h-1zM35 11h1v1h-1zM35 12h1v1h-1zM35 13h1v1h-1zM36 13h1v1h-1zM36 14h1v1h-1zM36 15h1v1h-1zM36 16h1v1h-1zM36 17h1v1h-1zM36 18h1v1h-1zM36 19h1v1h-1zM36 20h1v1h-1zM36 21h1v1h-1zM36 22h1v1h-1zM35 23h1v1h-1zM36 23h1v1h-1zM35 24h1v1h-1zM34 25h1v1h-1zM35 25h1v1h-1zM34 26h1v1h-1zM33 27h1v1h-1zM34 27h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM10 29h1v1h-1zM11 29h1v1h-1zM31 29h1v1h-1zM32 29h1v1h-1zM11 30h1v1h-1zM12 30h1v1h-1zM30 30h1v1h-1zM31 30h1v1h-1zM12 31h1v1h-1zM13 31h1v1h-1zM14 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM30 31h1v1h-1zM14 32h1v1h-1zM15 32h1v1h-1zM16 32h1v1h-1zM26 32h1v1h-1zM27 32h1v1h-1zM28 32h1v1h-1zM16 33h1v1h-1zM17 33h1v1h-1zM18 33h1v1h-1zM19 33h1v1h-1zM20 33h1v1h-1zM21 33h1v1h-1zM22 33h1v1h-1zM23 33h1v1h-1zM24 33h1v1h-1zM25 33h1v1h-1zM26 33h1v1h-1z"/><path fill="#5f9fab" d="M17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM11 18h1v1h-1z"/><path fill="#c7e7e4" d="M22 8h1v1h-1zM23 8h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM11 20h1v1h-1z"/><path fill="#82bdc4" d="M24 8h1v1h-1zM25 8h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM25 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM27 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1z"/><path fill="#5793a2" d="M30 12h1v1h-1zM29 13h1v1h-1zM30 13h1v1h-1zM28 14h1v1h-1zM29 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM27 15h1v1h-1zM28 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM31 15h1v1h-1zM26 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM31 16h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM29 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM22 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM30 20h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM29 21h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM26 23h1v1h-1zM27 23h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM17 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1z"/><path fill="#97adb6" d="M33 12h1v1h-1zM34 12h1v1h-1zM34 13h1v1h-1zM34 14h1v1h-1zM35 14h1v1h-1zM34 15h1v1h-1zM35 15h1v1h-1zM34 16h1v1h-1zM35 16h1v1h-1zM35 17h1v1h-1zM35 18h1v1h-1zM35 19h1v1h-1zM34 20h1v1h-1zM35 20h1v1h-1zM34 21h1v1h-1zM35 21h1v1h-1zM34 22h1v1h-1zM35 22h1v1h-1zM34 23h1v1h-1zM33 24h1v1h-1zM34 24h1v1h-1zM33 25h1v1h-1zM32 26h1v1h-1zM33 26h1v1h-1zM31 27h1v1h-1zM32 27h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM29 29h1v1h-1zM30 29h1v1h-1zM15 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM29 30h1v1h-1zM15 31h1v1h-1zM16 31h1v1h-1zM17 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM23 31h1v1h-1zM24 31h1v1h-1zM25 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM17 32h1v1h-1zM18 32h1v1h-1zM19 32h1v1h-1zM20 32h1v1h-1zM21 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1z"/><path fill="#6aabb2" d="M25 18h1v1h-1zM25 19h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM25 21h1v1h-1zM25 22h1v1h-1z"/><path fill="#3a7287" d="M31 20h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM29 24h1v1h-1zM30 24h1v1h-1zM26 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM29 25h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM27 27h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1z"/><path fill="#142932" d="M36 27h1v1h-1zM36 28h1v1h-1zM37 28h1v1h-1zM37 29h1v1h-1zM38 29h1v1h-1zM38 30h1v1h-1zM39 30h1v1h-1zM39 31h1v1h-1zM40 31h1v1h-1zM40 32h1v1h-1zM41 32h1v1h-1zM30 33h1v1h-1zM31 33h1v1h-1zM41 33h1v1h-1zM42 33h1v1h-1zM31 34h1v1h-1zM32 34h1v1h-1zM42 34h1v1h-1zM43 34h1v1h-1zM32 35h1v1h-1zM33 35h1v1h-1zM43 35h1v1h-1zM44 35h1v1h-1zM33 36h1v1h-1zM34 36h1v1h-1zM44 36h1v1h-1zM45 36h1v1h-1zM34 37h1v1h-1zM35 37h1v1h-1zM45 37h1v1h-1zM46 37h1v1h-1zM35 38h1v1h-1zM36 38h1v1h-1zM46 38h1v1h-1zM47 38h1v1h-1zM36 39h1v1h-1zM37 39h1v1h-1zM47 39h1v1h-1zM48 39h1v1h-1zM37 40h1v1h-1zM38 40h1v1h-1zM48 40h1v1h-1zM49 40h1v1h-1zM38 41h1v1h-1zM39 41h1v1h-1zM49 41h1v1h-1zM50 41h1v1h-1zM39 42h1v1h-1zM40 42h1v1h-1zM50 42h1v1h-1zM40 43h1v1h-1zM41 43h1v1h-1zM50 43h1v1h-1zM41 44h1v1h-1zM42 44h1v1h-1zM49 44h1v1h-1zM50 44h1v1h-1zM42 45h1v1h-1zM43 45h1v1h-1zM48 45h1v1h-1zM49 45h1v1h-1zM43 46h1v1h-1zM44 46h1v1h-1zM47 46h1v1h-1zM48 46h1v1h-1zM44 47h1v1h-1zM45 47h1v1h-1zM46 47h1v1h-1zM47 47h1v1h-1z"/><path fill="#c4d3d5" d="M35 28h1v1h-1zM35 29h1v1h-1zM36 29h1v1h-1zM34 30h1v1h-1zM35 30h1v1h-1zM36 30h1v1h-1zM37 30h1v1h-1zM35 31h1v1h-1zM36 31h1v1h-1zM47 40h1v1h-1zM46 41h1v1h-1zM47 41h1v1h-1zM48 41h1v1h-1zM46 42h1v1h-1zM47 42h1v1h-1zM48 42h1v1h-1zM49 42h1v1h-1zM47 43h1v1h-1zM48 43h1v1h-1zM49 43h1v1h-1zM48 44h1v1h-1z"/><path fill="#647e8b" d="M33 31h1v1h-1zM34 31h1v1h-1zM31 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM34 32h1v1h-1zM35 32h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM34 33h1v1h-1zM33 34h1v1h-1zM45 42h1v1h-1zM44 43h1v1h-1zM45 43h1v1h-1zM46 43h1v1h-1zM43 44h1v1h-1zM44 44h1v1h-1zM45 44h1v1h-1zM46 44h1v1h-1zM47 44h1v1h-1zM44 45h1v1h-1zM45 45h1v1h-1zM46 45h1v1h-1zM47 45h1v1h-1zM45 46h1v1h-1zM46 46h1v1h-1z"/><path fill="#a7bbc5" d="M37 31h1v1h-1zM38 31h1v1h-1zM38 32h1v1h-1zM39 32h1v1h-1zM39 33h1v1h-1zM41 34h1v1h-1zM41 35h1v1h-1zM42 35h1v1h-1zM43 37h1v1h-1zM44 37h1v1h-1zM44 38h1v1h-1zM46 39h1v1h-1zM46 40h1v1h-1z"/><path fill="#697c90" d="M36 32h1v1h-1zM37 32h1v1h-1zM37 33h1v1h-1zM38 33h1v1h-1zM38 34h1v1h-1zM40 35h1v1h-1zM40 36h1v1h-1zM41 36h1v1h-1zM42 38h1v1h-1zM43 38h1v1h-1zM43 39h1v1h-1zM45 40h1v1h-1zM45 41h1v1h-1z"/><path fill="#405465" d="M35 33h1v1h-1zM36 33h1v1h-1zM34 34h1v1h-1zM35 34h1v1h-1zM36 34h1v1h-1zM37 34h1v1h-1zM35 35h1v1h-1zM36 35h1v1h-1zM37 35h1v1h-1zM36 36h1v1h-1zM39 36h1v1h-1zM38 37h1v1h-1zM39 37h1v1h-1zM40 37h1v1h-1zM38 38h1v1h-1zM39 38h1v1h-1zM41 39h1v1h-1zM42 39h1v1h-1zM40 40h1v1h-1zM41 40h1v1h-1zM42 40h1v1h-1zM41 41h1v1h-1zM44 41h1v1h-1zM43 42h1v1h-1zM44 42h1v1h-1zM43 43h1v1h-1z"/><path fill="#536777" d="M40 33h1v1h-1zM39 34h1v1h-1zM40 34h1v1h-1zM39 35h1v1h-1zM42 36h1v1h-1zM43 36h1v1h-1zM41 37h1v1h-1zM42 37h1v1h-1zM45 38h1v1h-1zM44 39h1v1h-1zM45 39h1v1h-1zM44 40h1v1h-1z"/><path fill="#2c404b" d="M34 35h1v1h-1zM35 36h1v1h-1zM37 38h1v1h-1zM38 39h1v1h-1zM40 41h1v1h-1zM42 43h1v1h-1z"/><path fill="#293c4b" d="M38 35h1v1h-1zM37 36h1v1h-1zM38 36h1v1h-1zM36 37h1v1h-1zM37 37h1v1h-1zM40 38h1v1h-1zM41 38h1v1h-1zM39 39h1v1h-1zM40 39h1v1h-1zM39 40h1v1h-1zM43 40h1v1h-1zM42 41h1v1h-1zM43 41h1v1h-1zM41 42h1v1h-1zM42 42h1v1h-1z"/></g><filter id="hard-shadow" x="-10%" y="-10%" width="125%" height="125%"><feFlood flood-color="#102f3c" flood-opacity=".6"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs><use href="#magnifier-pixels" transform="translate(2 2.5)" filter="url(#hard-shadow)"/><use href="#magnifier-pixels"/></svg>
+    </div></div>
+    <div class="deck">
+      <div class="main-column">
+        <section class="module" aria-labelledby="search-heading">
+          <div class="module-bar"><h2 id="search-heading">Поиск по нику</h2><span class="bar-grip" aria-hidden="true"></span></div>
+          <form class="search-body" id="search-form" role="search" novalidate>
+            <label class="field-label" for="query">Ник пользователя</label>
+            <div class="query-row">
+              <div class="input-shell"><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-search"/></svg>
+                <input id="query" type="text" name="handle" placeholder="@ник" aria-describedby="hint" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" enterkeyhint="search">
+              </div>
+              <button type="submit" class="btn find-btn">Найти <svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-go"/></svg></button>
+            </div>
+            <p class="hint" id="hint">Введите полный ник вместе с @.</p>
+          </form>
+        </section>
+        <section class="module" aria-labelledby="result-heading">
+          <div class="module-bar"><h2 id="result-heading">Результат поиска</h2><span class="result-count" id="result-count" aria-hidden="true">—</span></div>
+          <div class="result-paper">
+            <div id="match" hidden>
+              <div class="person">
+                <span class="avatar" id="result-avatar" aria-hidden="true"><svg viewBox="0 0 20 18" shape-rendering="crispEdges"><use id="pet-use" href="#pet-duck"/></svg></span>
+                <div class="od-fill"><h3 id="person-name"></h3><p class="person-handle" id="person-handle" hidden></p><p class="person-about" id="person-about" hidden></p></div>
+              </div>
+              <div class="person-actions">
+                <a class="btn profile-btn" id="open-profile"><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-user"/></svg>Профиль</a>
+                <a class="btn message-btn" id="open-dialog"><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-chat"/></svg>Написать</a>
+              </div>
+            </div>
+            <div class="feedback" id="feedback" hidden><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-search"/></svg><div><h3 id="feedback-title"></h3><p id="feedback-text"></p></div></div>
+          </div>
+        </section>
+      </div>
+      <aside class="module rail" aria-labelledby="quick-heading">
+        <div class="module-bar"><h2 id="quick-heading">Быстрый поиск</h2><span class="bar-grip" aria-hidden="true"></span></div>
+        <div class="quick-list" id="quick-list" hidden><button class="quick-row" type="button" data-handle="@yan" aria-pressed="false" aria-label="Найти @yan"><span class="avatar" style="--avatar-color:#a8c1d7" aria-hidden="true"><svg viewBox="0 0 20 18" shape-rendering="crispEdges"><use href="#pet-duck"/></svg></span><span class="quick-handle">@yan</span><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-chevron"/></svg></button>
+<button class="quick-row" type="button" data-handle="@yAn" aria-pressed="false" aria-label="Найти @yAn"><span class="avatar" style="--avatar-color:#b8b1d0" aria-hidden="true"><svg viewBox="0 0 20 18" shape-rendering="crispEdges"><use href="#pet-cat"/></svg></span><span class="quick-handle">@yAn</span><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-chevron"/></svg></button>
+<button class="quick-row" type="button" data-handle="@mira" aria-pressed="false" aria-label="Найти @mira"><span class="avatar" style="--avatar-color:#aed1ba" aria-hidden="true"><svg viewBox="0 0 20 18" shape-rendering="crispEdges"><use href="#pet-frog"/></svg></span><span class="quick-handle">@mira</span><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-chevron"/></svg></button>
+<button class="quick-row" type="button" data-handle="@lev" aria-pressed="false" aria-label="Найти @lev"><span class="avatar" style="--avatar-color:#dbbfb0" aria-hidden="true"><svg viewBox="0 0 20 18" shape-rendering="crispEdges"><use href="#pet-bunny"/></svg></span><span class="quick-handle">@lev</span><svg class="od-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="#i-chevron"/></svg></button></div>
+        <div class="case-note">
+          <span class="case-key" aria-hidden="true">Aa</span><div><h3>Регистр важен</h3><p>@yan и @yAn — разные ники.</p></div>
+        </div>
+      </aside>
+    </div>
+    <p class="sr-only" role="status" aria-atomic="true" id="announcement"></p>
+  </main>
+  <footer class="chrome-foot"><span class="connection"><i class="led" aria-hidden="true"></i>В сети</span><i class="vents" aria-hidden="true"></i><i class="screw" aria-hidden="true"></i></footer>
+</div>
+<script src="identity.js"></script>
+<script src="session.js"></script>
+<script src="direct.js"></script>
+<script src="groups.js"></script>
+<script src="access.js"></script>
+<script src="visibility.js"></script>
+<script src="send.js"></script>
+<script src="history.js"></script>
+<script src="list.js"></script>
+</body>
+</html>
