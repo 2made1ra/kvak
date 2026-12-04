@@ -1,0 +1,29 @@
+name: Проверки
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: ./scripts/openspec validate --all --strict
+      - run: npm ci
+      - run: npm run types:check
+      - run: npm run build
+      - run: go vet ./...
+      - run: go test ./...
+      - run: ./scripts/test-postgres
