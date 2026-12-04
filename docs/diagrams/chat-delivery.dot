@@ -1,0 +1,116 @@
+digraph ChatDelivery {
+  // Render from the repository root:
+  // neato -n2 -Tsvg docs/diagrams/chat-delivery.dot -o docs/diagrams/chat-delivery.svg
+  graph [layout=neato, splines=line, bgcolor=white, pad=0, margin=0,
+         outputorder=edgesfirst, size="12.5,7.291666"];
+  node [fontname="Arial", fontcolor="#18332a", fontsize=15];
+  edge [color="#345d4e", penwidth=1.55, arrowsize=0.76];
+
+  node [shape=point, style=invis, width=0, height=0, label=""];
+  lower_left [pos="0,0!"];
+  upper_right [pos="1200,700!"];
+
+  // Participant lifelines and the parallel frame use fixed coordinates.
+  mira_start [pos="130,572!"];   mira_end [pos="130,29!"];
+  api_start [pos="360,572!"];    api_end [pos="360,29!"];
+  db_start [pos="590,572!"];     db_end [pos="590,29!"];
+  worker_start [pos="810,572!"]; worker_end [pos="810,29!"];
+  reverb_start [pos="978,572!"]; reverb_end [pos="978,29!"];
+  lev_start [pos="1110,572!"];   lev_end [pos="1110,29!"];
+  {
+    edge [style=dashed, arrowhead=none, color="#879f93", penwidth=1];
+    mira_start -> mira_end;
+    api_start -> api_end;
+    db_start -> db_end;
+    worker_start -> worker_end;
+    reverb_start -> reverb_end;
+    lev_start -> lev_end;
+  }
+
+  parallel_nw [pos="44,405!"]; parallel_ne [pos="1180,405!"];
+  parallel_sw [pos="44,16!"];  parallel_se [pos="1180,16!"];
+  divider_left [pos="44,330!"]; divider_right [pos="1180,330!"];
+  {
+    edge [arrowhead=none, color="#a0b4a9", penwidth=1];
+    parallel_nw -> parallel_ne;
+    parallel_sw -> parallel_se;
+    parallel_nw -> parallel_sw;
+    parallel_ne -> parallel_se;
+    divider_left -> divider_right [style=dashed];
+  }
+
+  // Actual exchanges use solid arrows, responses use dashed arrows.
+  mira_post [pos="130,540!"];   api_post [pos="360,540!"];
+  api_save [pos="360,464!"];    db_save [pos="590,464!"];
+  db_commit [pos="590,422!"];   api_commit [pos="360,422!"];
+  api_ack [pos="360,348!"];     mira_ack [pos="130,348!"];
+
+  worker_poll [pos="810,298!"]; db_poll [pos="590,298!"];
+  db_job [pos="590,267!"];      worker_job [pos="810,267!"];
+  worker_signal [pos="810,232!"]; reverb_publish [pos="978,232!"];
+  reverb_ws [pos="978,184!"];   lev_ws [pos="1110,184!"];
+
+  lev_get [pos="1110,149!"];    api_get [pos="360,149!"];
+  api_read [pos="360,105!"];    db_read [pos="590,105!"];
+  db_message [pos="590,76!"];   api_message [pos="360,76!"];
+  api_result [pos="360,47!"];   lev_result [pos="1110,47!"];
+
+  mira_post -> api_post;
+  api_save -> db_save;
+  db_commit -> api_commit [style=dashed];
+  api_ack -> mira_ack [style=dashed];
+  worker_poll -> db_poll;
+  db_job -> worker_job [style=dashed];
+  worker_signal -> reverb_publish;
+  reverb_ws -> lev_ws;
+  lev_get -> api_get;
+  api_read -> db_read;
+  db_message -> api_message [style=dashed];
+  api_result -> lev_result [style=dashed];
+
+  node [shape=plain, style=solid];
+  title [pos="600,659!", label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" WIDTH="1112">
+      <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="31"><B>Одно сообщение от Миры до Льва</B></FONT></TD></TR>
+    </TABLE>>];
+  premise [pos="600,625!", fontcolor="#426255", label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" WIDTH="1112">
+      <TR><TD ALIGN="LEFT">Лев уже подписан на канал своей сессии.</TD></TR>
+    </TABLE>>];
+
+  node [shape=box, style="rounded,filled", fillcolor="#e8f1eb",
+        color="#8eab9b", penwidth=1, height=0.51, margin="0.13,0.06"];
+  mira [pos="130,591!", width=1.8, label=<<B>Вкладка Миры</B>>];
+  api [pos="360,591!", width=1.8, label=<<B>Laravel Go</B>>];
+  db [pos="590,591!", width=1.8, label=<<B>PostgreSQL</B>>];
+  worker [pos="810,591!", width=2.04, label=<<B>Обработчик очереди</B>>];
+  reverb [pos="978,591!", width=1.43, label=<<B>Reverb</B>>];
+  lev [pos="1110,591!", width=1.62, label=<<B>Вкладка Льва</B>>];
+
+  node [shape=box, style=filled, fillcolor=white, color=white, penwidth=0,
+        height=0, margin="0.05,0.015", fontsize=14];
+  post_label [pos="245,555!", label=<<B>POST</B> · «Привет», ключ операции>];
+  send_checks [pos="360,514!", label="Проверить сессию и CSRF",
+               style="rounded,filled", fillcolor="#f1f7f3", color="#a9bfb3",
+               penwidth=1, height=0.33, margin="0.12,0.03"];
+
+  save_label [pos="475,484!", label="Блокировка чата и проверка прав\nЗаписать сообщение и задание"];
+  commit_label [pos="475,437!", label=<<B>COMMIT</B> · №18 и задание>];
+
+  parallel_heading [pos="199,392!", label=<<B>Независимо после фиксации</B>>,
+                    fontsize=14, color="#a0b4a9", fillcolor="#edf4ef",
+                    penwidth=1, width=4.3, height=0.35, margin="0.13,0.025"];
+  ack_label [pos="245,364!", label=<<B>HTTP</B> · подтверждение №18>];
+  poll_label [pos="700,313!", label="Получить задание и адресатов"];
+  job_label [pos="700,282!", label="Действующие сессии участников"];
+  publish_label [pos="894,247!", label="Сигнал для сессии Льва"];
+  ws_label [pos="1044,207!", label=<<B>WebSocket</B><BR/>«Есть изменения»>];
+
+  get_label [pos="735,164!", label=<<B>GET</B> · сообщения открытого чата после №17>];
+  read_label [pos="475,125!", label="Проверить сессию и права\nПрочитать в одном снимке"];
+  message_label [pos="475,90!", label="№18 · «Привет»"];
+  result_label [pos="735,62!", label=<<B>HTTP</B> · №18 «Привет»>];
+  lev_visible [pos="1110,30!", label=<<B>Видит «Привет»</B>>,
+               style="rounded,filled", fillcolor="#e8f1eb", color="#8eab9b",
+               penwidth=1, width=1.67, height=0.30];
+}
