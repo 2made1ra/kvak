@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" shape-rendering="crispEdges">
+  <defs><linearGradient id="book-bed" x2="1" y2="1"><stop stop-color="#c0d6de"/><stop offset="1" stop-color="#8caeba"/></linearGradient></defs>
+  <path fill="url(#book-bed)" d="M0 0h48v48H0z"/><path d="M2 46V2h44" fill="none" stroke="#effaff"/>
+  <path d="m7 27 22-9 13 6v8l-23 10-12-7z" fill="#31485b"/><path d="m9 29 12 6 19-8v4l-21 9-10-6z" fill="#d9dfdb"/>
+  <path d="m6 21 22-9 13 6v7l-23 9-12-6z" fill="#475c78"/><path d="m7 22 11 6 22-9v4l-22 9-11-6z" fill="#e3e7e4"/>
+  <path d="m7 16 21-9 13 6v5l-22 10-12-6z" fill="#2f5664"/><path d="m7 16 21-9 13 6-22 10z" fill="#537e8c"/><path d="m10 16 18-8 9 4-18 8z" fill="#7796a3"/><path d="m17 16 11-5 4 2-11 5z" fill="#d1dfdf"/><path d="m23 25 3-1v6l-2-1-1 2z" fill="#7384b0"/>
+</svg>

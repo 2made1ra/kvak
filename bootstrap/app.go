@@ -7,9 +7,11 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 
 	"github.com/2made1ra/kvak/commands"
 	"github.com/2made1ra/kvak/database/seeders"
+	"github.com/2made1ra/kvak/handlers/accounts"
 	"github.com/2made1ra/kvak/jobs"
 	"github.com/2made1ra/kvak/models"
 	"github.com/2made1ra/kvak/resources"
@@ -23,8 +25,9 @@ func Options() laravel.Options {
 			Health: "/up",
 		},
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
-			m.Web.Append(auth.Session[models.User]{Username: "handle"})
-			m.Web.Append(inertia.Middleware{ErrorPage: "Error"})
+			m.Web.Remove(middleware.ValidateCSRFToken{})
+			m.Web.Prepend(accounts.ResponsePolicy{})
+			m.Web.Append(auth.Session[models.User]{Username: "handle"}, inertia.Middleware{ErrorPage: "Error", Share: accounts.SharedProps})
 		},
 		Views:   resources.Views,
 		Drivers: []db.Driver{postgres.Driver},

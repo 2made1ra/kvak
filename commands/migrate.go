@@ -10,7 +10,7 @@ import (
 	"github.com/2made1ra/kvak/database/migrations"
 )
 
-var All = []laravel.Command{migrateUp{}, migrateDown{}}
+var All = []laravel.Command{migrateUp{}, migrateDown{}, notificationWork{}}
 
 type migrateUp struct{}
 
